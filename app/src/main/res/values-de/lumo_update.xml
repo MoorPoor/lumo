@@ -1,0 +1,15 @@
+<resources>
+<string name="lumo_update_check">Nach Updates suchen</string>
+<string name="lumo_update_check_summary">Offizielle LUMO-Versionen von GitHub herunterladen</string>
+<string name="lumo_update_auto">Beim Start nach Updates suchen</string>
+<string name="lumo_update_busy">Suche nach Updates…</string>
+<string name="lumo_update_current">LUMO ist auf dem neuesten Stand.</string>
+<string name="lumo_update_error">Update nicht verfügbar. Bitte später erneut versuchen.</string>
+<string name="lumo_update_available">LUMO %1$s ist verfügbar</string>
+<string name="lumo_update_prompt">Neue Version herunterladen und installieren? Android fragt vor der Installation nach einer Bestätigung.</string>
+<string name="lumo_update_install">Update herunterladen</string>
+<string name="lumo_update_downloading">Update wird heruntergeladen und geprüft…</string>
+<string name="lumo_update_signature">Das Update hat eine andere Signatur. Bitte die offizielle signierte Version einmal manuell installieren.</string>
+<string name="lumo_update_permission">App-Installation erlauben</string>
+<string name="lumo_update_permission_explain">Erlaube LUMO die Installation von Apps und suche anschließend erneut nach Updates.</string>
+</resources>

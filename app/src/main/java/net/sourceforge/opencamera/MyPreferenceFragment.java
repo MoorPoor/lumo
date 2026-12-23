@@ -95,6 +95,10 @@ public class MyPreferenceFragment extends PreferenceFragment implements OnShared
             Log.d(TAG, "onCreate");
         super.onCreate(savedInstanceState);
         addPreferencesFromResource(R.xml.preferences);
+        findPreference("lumo_update_check").setOnPreferenceClickListener(p -> {
+            LumoUpdater.check((MainActivity)getActivity(), true);
+            return true;
+        });
 
         final Bundle bundle = getArguments();
         this.edge_to_edge_mode = bundle.getBoolean("edge_to_edge_mode");

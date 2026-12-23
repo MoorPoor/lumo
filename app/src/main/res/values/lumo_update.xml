@@ -1,0 +1,15 @@
+<resources>
+<string name="lumo_update_check">Check for updates</string>
+<string name="lumo_update_check_summary">Download official LUMO releases from GitHub</string>
+<string name="lumo_update_auto">Check for updates at startup</string>
+<string name="lumo_update_busy">Checking for updates…</string>
+<string name="lumo_update_current">LUMO is up to date.</string>
+<string name="lumo_update_error">Update unavailable. Please try again later.</string>
+<string name="lumo_update_available">LUMO %1$s is available</string>
+<string name="lumo_update_prompt">Download and install the new version? Android will ask for confirmation.</string>
+<string name="lumo_update_install">Download update</string>
+<string name="lumo_update_downloading">Downloading and verifying update…</string>
+<string name="lumo_update_signature">The update has a different signature. Install the official signed release manually once.</string>
+<string name="lumo_update_permission">Allow app installation</string>
+<string name="lumo_update_permission_explain">Allow LUMO to install apps, then check for updates again.</string>
+</resources>

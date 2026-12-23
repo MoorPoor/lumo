@@ -64,6 +64,13 @@
 
     <!-- </PreferenceCategory> -->
 
+    <PreferenceCategory android:title="LUMO">
+        <Preference android:key="lumo_update_check" android:title="@string/lumo_update_check"
+            android:summary="@string/lumo_update_check_summary" android:persistent="false"/>
+        <CheckBoxPreference android:key="lumo_update_auto" android:title="@string/lumo_update_auto"
+            android:defaultValue="true"/>
+    </PreferenceCategory>
+
     <PreferenceCategory
         android:key="preference_category_camera_controls"
         android:title="@string/preference_category_camera_controls">

@@ -1,0 +1,76 @@
+name: Publish signed LUMO APK
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+concurrency:
+  group: lumo-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare private signing key
+        env:
+          LUMO_KEYSTORE_BASE64: ${{ secrets.LUMO_KEYSTORE_BASE64 }}
+          LUMO_KEYSTORE_PASSWORD: ${{ secrets.LUMO_KEYSTORE_PASSWORD }}
+          LUMO_KEY_ALIAS: ${{ secrets.LUMO_KEY_ALIAS }}
+          LUMO_KEY_PASSWORD: ${{ secrets.LUMO_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in LUMO_KEYSTORE_BASE64 LUMO_KEYSTORE_PASSWORD LUMO_KEY_ALIAS LUMO_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Missing repository secret $name"; exit 1; fi
+          done
+          umask 077
+          printf '%s' "$LUMO_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/lumo.jks"
+      - name: Build signed release
+        env:
+          LUMO_KEYSTORE_PATH: ${{ runner.temp }}/lumo.jks
+          LUMO_KEYSTORE_PASSWORD: ${{ secrets.LUMO_KEYSTORE_PASSWORD }}
+          LUMO_KEY_ALIAS: ${{ secrets.LUMO_KEY_ALIAS }}
+          LUMO_KEY_PASSWORD: ${{ secrets.LUMO_KEY_PASSWORD }}
+        run: |
+          for attempt in 1 2 3; do
+            bash ./gradlew :app:assembleRelease --stacktrace && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((attempt*30))
+          done
+      - name: Verify APK and create update metadata
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/LUMO.apk
+          TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$TOOLS/apksigner" verify --verbose --print-certs dist/LUMO.apk
+          "$TOOLS/aapt" dump badging dist/LUMO.apk | head -n 1 > dist/badging.txt
+          python3 - <<'PY'
+          import hashlib, json, pathlib, re
+          p=pathlib.Path("dist/LUMO.apk")
+          s=pathlib.Path("dist/badging.txt").read_text()
+          code=int(re.search(r"versionCode='(\d+)'",s)[1])
+          name=re.search(r"versionName='([^']+)'",s)[1]
+          assert "name='eu.ellerich.lumo'" in s
+          pathlib.Path("dist/update.json").write_text(json.dumps({"versionCode":code,"versionName":name,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()},indent=2))
+          pathlib.Path("dist/tag.txt").write_text("v"+name)
+          PY
+      - name: Publish public release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="$(cat dist/tag.txt)"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$TAG" ]]; then echo "Tag does not match APK version"; exit 1; fi
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "Release already exists; bump version before publishing."; exit 1; fi
+          gh release create "$TAG" dist/LUMO.apk dist/update.json --target "$GITHUB_SHA" --title "LUMO ${TAG#v}" --generate-notes --latest
+      - name: Remove private signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/lumo.jks"

@@ -6,6 +6,8 @@ android {
 
     defaultConfig {
         applicationId "eu.ellerich.lumo"
+        versionCode 103
+        versionName "0.5.0"
         minSdkVersion 23
         targetSdkVersion 37
         //compileSdkVersion 31 // needed to support appcompat:1.4.0 (which we need for emoji policy support, and not yet ready to target SDK 30)
@@ -15,8 +17,20 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (System.getenv("LUMO_KEYSTORE_PATH")) {
+            lumoRelease {
+                storeFile file(System.getenv("LUMO_KEYSTORE_PATH"))
+                storePassword System.getenv("LUMO_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("LUMO_KEY_ALIAS")
+                keyPassword System.getenv("LUMO_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (System.getenv("LUMO_KEYSTORE_PATH")) signingConfig signingConfigs.lumoRelease
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.txt'
         }

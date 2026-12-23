@@ -1,40 +1,31 @@
-name: Import Open Camera source
+name: LUMO debug build
 on:
   workflow_dispatch:
   push:
     branches: [main]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  import:
+  debug:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Import upstream
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f app/build.gradle ]; then
-            echo "Source already imported"
-            exit 0
-          fi
-          git clone https://git.code.sf.net/p/opencamera/code "$RUNNER_TEMP/opencamera"
-          git -C "$RUNNER_TEMP/opencamera" checkout --detach f8e19e4ec2e4069c3802c44fbaf2960872101e98
-          rsync -a --exclude=.git --exclude=.github --exclude=README.md "$RUNNER_TEMP/opencamera/" ./
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .
-          git commit -m "Import Open Camera source snapshot"
-          git push origin HEAD:main
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Build debug APK
-        run: bash ./gradlew :app:assembleDebug --stacktrace
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK (retry transient downloads)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            bash ./gradlew :app:assembleDebug --stacktrace && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((attempt * 30))
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: LUMO-0.4.0-debug
+          name: LUMO-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
