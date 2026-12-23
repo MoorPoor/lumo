@@ -2,8 +2,7 @@ name: Import Open Camera source
 on:
   workflow_dispatch:
   push:
-    paths:
-      - '.github/workflows/import.yml'
+    branches: [main]
 permissions:
   contents: write
 jobs:
@@ -32,7 +31,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Build debug APK
         run: bash ./gradlew :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
