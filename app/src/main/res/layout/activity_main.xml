@@ -13,6 +13,13 @@
         />
     
     <net.sourceforge.opencamera.ui.LumoDialDeck
+        android:id="@+id/lumo_top_deck"
+        android:layout_width="match_parent"
+        android:layout_height="84dp"
+        android:layout_alignParentTop="true"
+        android:layout_marginTop="8dp" />
+
+    <net.sourceforge.opencamera.ui.LumoDialDeck
         android:id="@+id/lumo_dial_deck"
         android:layout_width="match_parent"
         android:layout_height="166dp"
@@ -24,9 +31,9 @@
 
     <ImageButton
         android:id="@+id/take_photo"
-        android:layout_width="100dp"
-        android:layout_height="100dp"
-        android:padding="10dp"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        android:padding="6dp"
         android:scaleType="fitCenter"
         android:contentDescription="@string/take_photo"
         app:srcCompat="@drawable/take_photo_selector"
@@ -37,8 +44,8 @@
 
     <ImageButton
         android:id="@+id/switch_camera"
-        android:layout_width="60dp"
-        android:layout_height="60dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:padding="10dp"
         android:scaleType="fitCenter"
         android:contentDescription="@string/switch_to_front_camera"
@@ -52,8 +59,8 @@
 
     <ImageButton
         android:id="@+id/switch_multi_camera"
-        android:layout_width="60dp"
-        android:layout_height="60dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:paddingLeft="15dp"
         android:paddingRight="15dp"
         android:paddingTop="12dp"
@@ -99,9 +106,9 @@
     <!-- don't have alpha too low, as otherwise flags up Google Play prelaunch warning about contrast ratio too low (should be at least 3)-->
     <ImageButton
         android:id="@+id/switch_video"
-        android:layout_width="60dp"
-        android:layout_height="60dp"
-        android:padding="10dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:padding="9dp"
         android:scaleType="fitCenter"
         android:contentDescription="@string/switch_to_video"
         app:srcCompat="@drawable/take_video"
@@ -200,7 +207,7 @@
         android:background="@color/icons_background"
         android:backgroundTint="@color/icons_background_tint"
         android:backgroundTintMode="src_in"
-        android:onClick="clickedSettings"
+        android:onClick="clickedLumoSettings"
         />
 
     <ImageButton

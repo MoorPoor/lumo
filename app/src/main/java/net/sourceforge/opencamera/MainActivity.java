@@ -2405,6 +2405,17 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         mainUI.toggleExposureUI();
     }
 
+    public void clickedLumoSettings(View view) {
+        if(preview.isVideo()) { clickedSettings(view); return; }
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("LUMO")
+            .setItems(new String[]{"Photo / HDR / RAW / Flash", "Manual exposure (classic)", "All settings"}, (dialog,which)->{
+                if(which==0) clickedPopupSettings(view);
+                else if(which==1) clickedExposure(view);
+                else clickedSettings(view);
+            }).show();
+    }
+
     public void clickedSettings(View view) {
         if( MyDebug.LOG )
             Log.d(TAG, "clickedSettings");
@@ -5437,7 +5448,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         // (Disabling is done in checkDisableGUIIcons(), called below.)
         View exposureButton = findViewById(R.id.exposure);
         //exposureButton.setVisibility(supportsExposureButton() && !mainUI.inImmersiveMode() ? View.VISIBLE : View.GONE);
-        if( supportsExposureButton() && !mainUI.inImmersiveMode() )
+        if( supportsExposureButton() && !mainUI.inImmersiveMode() && preview.isVideo() )
             exposureButton.setVisibility(View.VISIBLE);
 
         // needed as availability of some icons is per-camera (e.g., flash, RAW)

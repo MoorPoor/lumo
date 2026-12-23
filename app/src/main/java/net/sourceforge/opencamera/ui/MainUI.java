@@ -817,19 +817,19 @@ public class MainUI {
                 layoutParams.addRule(above, 0);
                 layoutParams.addRule(below, 0);
                 layoutParams.addRule(left_of, 0);
-                layoutParams.addRule(right_of, R.id.popup);
+                layoutParams.addRule(right_of, R.id.settings);
                 layoutParams.addRule(align_parent_top, system_orientation_portrait ? 0 : RelativeLayout.TRUE);
                 layoutParams.addRule(align_parent_bottom, system_orientation_portrait ? 0 : RelativeLayout.TRUE);
                 layoutParams.addRule(align_parent_left, 0);
                 layoutParams.addRule(align_parent_right, 0);
             }
             else {
-                layoutParams.addRule(align_right, R.id.popup);
+                layoutParams.addRule(align_right, R.id.settings);
                 layoutParams.addRule(align_bottom, 0);
                 layoutParams.addRule(align_left, 0);
                 layoutParams.addRule(align_top, 0);
                 layoutParams.addRule(above, 0);
-                layoutParams.addRule(below, R.id.popup);
+                layoutParams.addRule(below, R.id.settings);
                 layoutParams.addRule(left_of, 0);
                 layoutParams.addRule(right_of, 0);
                 layoutParams.addRule(align_parent_top, 0);
@@ -866,20 +866,7 @@ public class MainUI {
         }
 
         if( !popup_container_only ) {
-            View deck = main_activity.findViewById(R.id.lumo_dial_deck);
-            RelativeLayout.LayoutParams deckParams = (RelativeLayout.LayoutParams) deck.getLayoutParams();
-            float deckDensity = main_activity.getResources().getDisplayMetrics().density;
-            int deckMargin = (int)(12*deckDensity+0.5f);
-            deckParams.addRule(RelativeLayout.ABOVE, system_orientation_portrait ? R.id.take_photo : 0);
-            deckParams.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM, system_orientation_portrait ? 0 : RelativeLayout.TRUE);
-            deckParams.addRule(RelativeLayout.CENTER_HORIZONTAL, RelativeLayout.TRUE);
-            int deckScreenWidth = system_orientation_portrait ? Math.min(display_size.x,display_size.y) : Math.max(display_size.x,display_size.y);
-            int available = deckScreenWidth - (int)((system_orientation_portrait ? 24 : 200)*deckDensity);
-            deckParams.width = Math.max((int)(220*deckDensity), Math.min(available,(int)(470*deckDensity)));
-            deckParams.height = (int)((deckParams.width > 390*deckDensity ? 86 : 166)*deckDensity);
-            deckParams.setMargins(deckMargin,0,deckMargin,(int)(8*deckDensity));
-            deck.setLayoutParams(deckParams);
-            deck.invalidate();
+            layoutLumoDeck(system_orientation_portrait, display_size);
             setTakePhotoIcon();
             // no need to call setSwitchCameraContentDescription()
         }
@@ -887,6 +874,46 @@ public class MainUI {
         if( MyDebug.LOG ) {
             Log.d(TAG, "layoutUI: total time: " + (System.currentTimeMillis() - debug_time));
         }
+    }
+
+    private void simplifyLumoIcons() {
+        // Keep the original video controls; in photo mode use one settings entry.
+        if(main_activity.getPreview().isVideo()) return;
+        List<View> old = new ArrayList<>();
+        onScreenIcons.addOnScreenIcons(old);
+        old.add(main_activity.findViewById(R.id.popup));
+        old.add(main_activity.findViewById(R.id.exposure));
+        for(View v:old) v.setVisibility(View.GONE);
+    }
+
+    private void layoutLumoDeck(boolean portrait, Point display) {
+        float density=main_activity.getResources().getDisplayMetrics().density;
+        int margin=(int)(6*density), screenWidth=portrait?Math.min(display.x,display.y):Math.max(display.x,display.y);
+        View settings=main_activity.findViewById(R.id.settings);
+        if(!main_activity.getPreview().isVideo()){
+            RelativeLayout.LayoutParams sp=(RelativeLayout.LayoutParams)settings.getLayoutParams();
+            for(int rule=0;rule<22;rule++)sp.removeRule(rule);
+            sp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+            sp.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+            sp.width=sp.height=(int)(44*density);
+            sp.setMargins(margin,(int)(8*density),margin,margin);
+            settings.setLayoutParams(sp);
+        }
+        for(int id:new int[]{R.id.lumo_top_deck,R.id.lumo_dial_deck}){
+            boolean top=id==R.id.lumo_top_deck;
+            View deck=main_activity.findViewById(id);
+            RelativeLayout.LayoutParams lp=(RelativeLayout.LayoutParams)deck.getLayoutParams();
+            for(int rule=0;rule<22;rule++)lp.removeRule(rule);
+            lp.width=Math.max((int)(200*density),screenWidth-(int)((portrait?(top?60:14):190)*density));
+            lp.height=(int)((top?(portrait?2:1):(portrait?4:2))*40*density);
+            lp.addRule(top?RelativeLayout.ALIGN_PARENT_TOP:portrait?RelativeLayout.ABOVE:RelativeLayout.ALIGN_PARENT_BOTTOM,
+                !top&&portrait?R.id.take_photo:RelativeLayout.TRUE);
+            lp.addRule(top&&portrait?RelativeLayout.ALIGN_PARENT_LEFT:RelativeLayout.CENTER_HORIZONTAL);
+            lp.setMargins(margin,(int)(8*density),margin,(int)(6*density));
+            deck.setLayoutParams(lp);
+            deck.invalidate();
+        }
+        simplifyLumoIcons();
     }
 
     void addIconsPanel(List<View> buttons_permanent) {
@@ -1418,6 +1445,7 @@ public class MainUI {
                 }
                 popupButton.setVisibility(main_activity.getPreview().supportsFlash() ? visibility_video : visibility); // still allow popup in order to change flash mode when recording video
 
+                simplifyLumoIcons();
                 //if( show_gui_photo && show_gui_video ) {
                 if( show_gui_photo ) {
                     // needed for "top" UIPlacement, to auto-arrange the buttons

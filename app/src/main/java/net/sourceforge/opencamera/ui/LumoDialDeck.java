@@ -45,14 +45,19 @@ public class LumoDialDeck extends View {
     }
 
     private float dp(float v) { return v * density; }
-    private int columns() { return getWidth() > dp(390) ? 6 : 3; }
+    private boolean top() { return getId()==R.id.lumo_top_deck; }
+    private int first() { return top()?0:2; }
+    private int count() { return top()?2:4; }
+    private int columns() { return getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE ? 2 : 1; }
+    private int rows() { return count()/columns(); }
+    private float tickSpacing() { return dp(15); }
     private boolean active() {
         Preview p = activity.getPreview();
         MainUI ui = activity.getMainUI();
         return p != null && ui != null && p.getCameraController() != null
                 && !p.isPreviewStarting() && !p.isVideo() && !p.isTakingPhoto()
                 && !ui.inImmersiveMode() && !ui.popupIsOpen() && !ui.isExposureUIOpen()
-                && activity.findViewById(R.id.exposure).getVisibility() == View.VISIBLE;
+                && activity.findViewById(R.id.settings).getVisibility() == View.VISIBLE;
     }
     private boolean manualExposure() {
         return !CameraController.ISO_DEFAULT.equals(activity.getApplicationInterface().getISOPref());
@@ -113,42 +118,83 @@ public class LumoDialDeck extends View {
         paint.setTextAlign(Paint.Align.CENTER);
         c.drawText(s,x,y,paint);
     }
+    private String scaleValue(int id,int step,Preview p,CameraController c) {
+        switch(id) {
+            case 0: {
+                int old=measuredISO(p,c), v=nextISO(p,old,step);
+                return v==old && step!=0 ? "" : Integer.toString(v);
+            }
+            case 1: {
+                long old=measuredTime(p,c),v=nextTime(p,old,step);
+                return v==old && step!=0 ? "" : p.getExposureTimeString(v,false);
+            }
+            case 2: {
+                float[] a=p.getSupportedApertures();
+                if(a==null || a.length<2)return step==0?values[id]:"";
+                int k=0;
+                for(int j=1;j<a.length;j++)if(Math.abs(a[j]-currentAperture(c))<Math.abs(a[k]-currentAperture(c)))k=j;
+                int n=k+step;
+                return n<0||n>=a.length?"":String.format(Locale.US,"%.1f",a[n]);
+            }
+            case 3: {
+                int v=p.getCurrentExposure()+step;
+                return v<p.getMinimumExposure()||v>p.getMaximumExposure()?"":p.getExposureCompensationShortString(v);
+            }
+            case 4: {
+                float f=c.getFocusDistance()+step*p.getMinimumFocusDistance()/40f;
+                return f<0||f>p.getMinimumFocusDistance()?"":f<0.001f?"INF":String.format(Locale.US,"%.2fm",1f/f);
+            }
+            case 5: {
+                int v=(manualWB()?c.getWhiteBalanceTemperature():5000)+step*100;
+                return v<p.getMinimumWhiteBalanceTemperature()||v>p.getMaximumWhiteBalanceTemperature()?"":Integer.toString(v);
+            }
+        }
+        return "";
+    }
+
     @Override protected void onDraw(Canvas c) {
         super.onDraw(c);
         if (active()) {
             readValues();
-            int cols=columns(), rows=6/cols;
+            Preview p=activity.getPreview();
+            CameraController camera=p.getCameraController();
+            int cols=columns(), rows=rows();
             float w=getWidth()/(float)cols, h=getHeight()/(float)rows;
-            for(int i=0;i<6;i++) {
-                float x=(i%cols)*w, y=(i/cols)*h, cx=x+w/2;
-                float r=Math.min(dp(24), Math.min(w*.32f,h*.28f));
-                float cy=y+h*.39f;
+            for(int j=0;j<count();j++) {
+                int i=first()+j;
+                float x=(j%cols)*w, y=(j/cols)*h;
+                float labelW=Math.min(dp(82),w*.30f), left=x+labelW, right=x+w-dp(6), center=(left+right)/2;
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(selected==i ? 0xf5343029 : 0xe9181d21);
-                c.drawRoundRect(x+dp(2),y+dp(2),x+w-dp(2),y+h-dp(2),dp(10),dp(10),paint);
-                paint.setColor(0xff30383e);
-                c.drawCircle(cx,cy,r,paint);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(dp(1));
-                paint.setColor(adjustable[i]?0xff59636a:0xff41494d);
-                c.drawCircle(cx,cy,r-dp(1),paint);
-                for(int k=0;k<32;k++){
-                    double angle=k*Math.PI/16+dialPosition[i];
-                    float co=(float)Math.cos(angle),si=(float)Math.sin(angle);
-                    paint.setColor(k%4==0?0xffa0a9ad:0xff626c71);
-                    c.drawLine(cx+co*(r-dp(5)),cy+si*(r-dp(5)),cx+co*(r-dp(1)),cy+si*(r-dp(1)),paint);
+                paint.setColor(selected==i?0xf5302c26:0xeb151a1e);
+                c.drawRoundRect(x+dp(2),y+dp(1),x+w-dp(2),y+h-dp(1),dp(6),dp(6),paint);
+                text(c,LABEL[i]+"  "+modes[i],x+labelW/2,y+dp(13),dp(9),0xffbbc3c8,true);
+                text(c,values[i],x+labelW/2,y+h-dp(7),dp(13),adjustable[i]?AMBER:0xff9ca4a7,true);
+                c.save();
+                c.clipRect(left,y+dp(2),right,y+h-dp(2));
+                if(adjustable[i]){
+                    float offset=selected==i?travel:0;
+                    int ticks=(int)((right-left)/tickSpacing()/2)+2;
+                    for(int k=-ticks;k<=ticks;k++){
+                        String label=scaleValue(i,k,p,c);
+                        if(label.isEmpty())continue;
+                        float xx=center+k*tickSpacing()+offset;
+                        boolean major=k%3==0||i==2;
+                        float alpha=Math.min(1f,Math.min((xx-left)/dp(18),(right-xx)/dp(18)));
+                        paint.setColor(major?0xffe6e9ea:0xffa4adb1);
+                        paint.setAlpha((int)(255*Math.max(0,alpha)));
+                        paint.setStrokeWidth(dp(major?1.8f:1f));
+                        c.drawLine(xx,y+dp(5),xx,y+dp(major?22:16),paint);
+                        if(major && k!=0)text(c,label,xx,y+h-dp(4),dp(9),0xffabb5ba,false);
+                    }
+                    paint.setColor(AMBER);paint.setStrokeWidth(dp(2.5f));
+                    c.drawLine(center,y+dp(3),center,y+dp(25),paint);
+                } else {
+                    text(c,modes[i].equals("M LOCK")?"MANUAL EXPOSURE":modes[i],center,y+h*.63f,dp(11),0xff939da1,false);
                 }
-                paint.setStrokeWidth(dp(2));
-                paint.setColor(adjustable[i]?AMBER:0xff737b7f);
-                c.drawLine(cx,cy-r-dp(2),cx,cy-r+dp(6),paint);
-                float unit=Math.min(dp(15), w*.16f);
-                text(c,LABEL[i],cx,cy+dp(4),unit,adjustable[i]?Color.WHITE:0xffa0a8aa,true);
-                text(c,values[i],cx,y+h*.80f,Math.min(dp(15),w*.15f),adjustable[i]?AMBER:0xffa0a8aa,true);
-                text(c,modes[i],cx,y+h*.96f-dp(2),dp(9),0xffb5c0c5,false);
+                c.restore();
             }
         }
-        // Preview capture results change even without touch; no extra camera request is issued.
-        if (getWindowVisibility()==VISIBLE && isShown()) postInvalidateDelayed(250);
+        if(getWindowVisibility()==VISIBLE && isShown())postInvalidateDelayed(250);
     }
 
     private boolean startManualExposure(Preview p,CameraController c,int step,int id) {
@@ -248,8 +294,8 @@ public class LumoDialDeck extends View {
         switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:
                 if(!active()) return false;
-                int cols=columns(), rows=6/cols;
-                selected=Math.min(rows-1,Math.max(0,(int)(y/(getHeight()/(float)rows))))*cols
+                int cols=columns(), rows=rows();
+                selected=first()+Math.min(rows-1,Math.max(0,(int)(y/(getHeight()/(float)rows))))*cols
                         +Math.min(cols-1,Math.max(0,(int)(x/(getWidth()/(float)cols))));
                 downX=lastX=x;downY=lastY=y;travel=0;dragged=false;
                 getParent().requestDisallowInterceptTouchEvent(true);invalidate();return true;
@@ -257,14 +303,14 @@ public class LumoDialDeck extends View {
                 if(selected<0)return false;
                 if(Math.abs(x-downX)>dp(6)||Math.abs(y-downY)>dp(6))dragged=true;
                 float dx=x-lastX,dy=lastY-y;
-                travel+=Math.abs(x-downX)>=Math.abs(y-downY)?dx:dy;
+                travel+=dx;
                 lastX=x;lastY=y;
-                int step=(int)(travel/dp(12));
+                int step=(int)(travel/tickSpacing());
                 if(step!=0){
-                    travel-=step*dp(12);
-                    step=Math.max(-4,Math.min(4,step));
+                    travel-=step*tickSpacing();
+                    step=-step;
                     if(adjust(selected,step,false)){
-                        dialPosition[selected]+=step*(float)Math.PI/16;
+                        
                         lastHaptic=MainUI.performHapticFeedback(this,lastHaptic);
                     }
                 }
@@ -276,7 +322,7 @@ public class LumoDialDeck extends View {
                 }
                 // fall through
             case MotionEvent.ACTION_CANCEL:
-                selected=-1;getParent().requestDisallowInterceptTouchEvent(false);invalidate();return true;
+                selected=-1;travel=0;getParent().requestDisallowInterceptTouchEvent(false);invalidate();return true;
             default:return true;
         }
     }
