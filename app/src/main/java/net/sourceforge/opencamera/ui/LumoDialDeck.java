@@ -175,7 +175,7 @@ public class LumoDialDeck extends View {
                     float offset=selected==i?travel:0;
                     int ticks=(int)((right-left)/tickSpacing()/2)+2;
                     for(int k=-ticks;k<=ticks;k++){
-                        String label=scaleValue(i,k,p,c);
+                        String label=scaleValue(i,k,p,camera);
                         if(label.isEmpty())continue;
                         float xx=center+k*tickSpacing()+offset;
                         boolean major=k%3==0||i==2;
