@@ -1,6 +1,9 @@
 name: Import Open Camera source
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/import.yml'
 permissions:
   contents: write
 jobs:
