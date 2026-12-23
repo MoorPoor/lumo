@@ -64,7 +64,7 @@ public class HorizontalWheelView extends View {
         if( MyDebug.LOG )
             Log.d(TAG, "min_fling_velocity: " + min_fling_velocity);
 
-        this.tickSpacing = Math.max(1, (int) (8 * scale + 0.5f)); // convert dps to pixels
+        this.tickSpacing = Math.max(1, (int) (10 * scale + 0.5f)); // convert dps to pixels
         this.snapSpacing = Math.max(1, (int) (8 * scale + 0.5f)); // convert dps to pixels
         this.indicatorTickHalfHeight = (int) (15 * scale + 0.5f); // convert dps to pixels
         this.bigTickHalfHeight = (int) (12 * scale + 0.5f); // convert dps to pixels
@@ -93,7 +93,7 @@ public class HorizontalWheelView extends View {
         minorTickPaint.setStrokeWidth(3f);
 
         indicatorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        indicatorPaint.setColor(Color.rgb(255, 235, 59)); // Yellow 500
+        indicatorPaint.setColor(Color.rgb(255, 176, 75)); // Yellow 500
         indicatorPaint.setStrokeWidth(8f);
 
         textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
