@@ -6,8 +6,8 @@ android {
 
     defaultConfig {
         applicationId "eu.ellerich.lumo"
-        versionCode 104
-        versionName "0.6.0"
+        versionCode 105
+        versionName "0.7.0"
         minSdkVersion 23
         targetSdkVersion 37
         //compileSdkVersion 31 // needed to support appcompat:1.4.0 (which we need for emoji policy support, and not yet ready to target SDK 30)
@@ -80,3 +80,4 @@ java {
         languageVersion = JavaLanguageVersion.of(17)
     }
 }
+

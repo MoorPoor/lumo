@@ -881,6 +881,16 @@ public class MainUI {
         View quick=main_activity.findViewById(R.id.lumo_quick_row);
         quick.setVisibility(main_activity.getPreview().isVideo() || inImmersiveMode() || main_activity.findViewById(R.id.settings).getVisibility()!=View.VISIBLE ? View.GONE : View.VISIBLE);
         if(main_activity.getPreview().isVideo()) return;
+        // The top camera selector replaces the separate lens button in photo mode.
+        main_activity.findViewById(R.id.switch_multi_camera).setVisibility(View.GONE);
+        View camera=main_activity.findViewById(R.id.switch_camera);
+        if(quick.getVisibility()==View.VISIBLE &&
+                (main_activity.getPreview().getCameraControllerManager().getNumberOfCameras()>1 ||
+                main_activity.getPreview().hasPhysicalCameras())) {
+            camera.setVisibility(View.VISIBLE);
+        } else {
+            camera.setVisibility(View.GONE);
+        }
         main_activity.findViewById(R.id.zoom_seekbar).setVisibility(View.INVISIBLE);
         if(main_activity.getApplicationInterface().getPhotoMode()!=MyApplicationInterface.PhotoMode.FocusBracketing){
             main_activity.findViewById(R.id.focus_seekbar).setVisibility(View.GONE);
@@ -898,16 +908,30 @@ public class MainUI {
         int margin=(int)(6*density), screenWidth=portrait?Math.min(display.x,display.y):Math.max(display.x,display.y);
         View settings=main_activity.findViewById(R.id.settings);
         if(!main_activity.getPreview().isVideo()){
-            RelativeLayout.LayoutParams sp=(RelativeLayout.LayoutParams)settings.getLayoutParams();
-            for(int rule=0;rule<22;rule++)sp.removeRule(rule);
-            sp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
-            sp.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
-            sp.width=sp.height=(int)(44*density);
-            sp.setMargins(margin,(int)(8*density),margin,margin);
-            settings.setLayoutParams(sp);
+            int unit=(int)(44*density), topMargin=(int)(8*density);
+            // Keep the original root-level buttons (used by the camera engine), aligned
+            // as a single visual toolbar with the four quick controls.
+            View camera=main_activity.findViewById(R.id.switch_camera);
+            for (View v:new View[]{settings,camera}) {
+                RelativeLayout.LayoutParams lp=(RelativeLayout.LayoutParams)v.getLayoutParams();
+                for(int rule=0;rule<22;rule++)lp.removeRule(rule);
+                lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+                if(v==settings)lp.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+                else lp.addRule(RelativeLayout.LEFT_OF,R.id.settings);
+                lp.width=lp.height=unit;
+                lp.setMargins(0,topMargin,v==settings?margin:(int)(3*density),0);
+                v.setLayoutParams(lp);
+                v.setBackgroundResource(R.drawable.lumo_control_bg);
+                v.setBackgroundTintList(null);
+            }
             View quick=main_activity.findViewById(R.id.lumo_quick_row);
             RelativeLayout.LayoutParams qp=(RelativeLayout.LayoutParams)quick.getLayoutParams();
-            qp.setMargins(0,(int)(8*density),margin,0);
+            for(int rule=0;rule<22;rule++)qp.removeRule(rule);
+            qp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+            qp.addRule(RelativeLayout.ALIGN_PARENT_LEFT);
+            qp.width=Math.max(0,screenWidth-2*unit-2*margin-(int)(3*density));
+            qp.height=unit;
+            qp.setMargins(margin,topMargin,0,0);
             quick.setLayoutParams(qp);
         }
         for(int id:new int[]{R.id.lumo_top_deck,R.id.lumo_dial_deck}){
@@ -928,16 +952,13 @@ public class MainUI {
         if(!main_activity.getPreview().isVideo()) {
             int unit=(int)(44*density), gap=(int)(6*density);
             // One horizontal bottom row, with the shutter remaining centered.
-            for(int id:new int[]{R.id.switch_video,R.id.switch_camera,R.id.switch_multi_camera,R.id.gallery}){
+            for(int id:new int[]{R.id.switch_video,R.id.gallery}){
                 View v=main_activity.findViewById(id);
                 RelativeLayout.LayoutParams lp=(RelativeLayout.LayoutParams)v.getLayoutParams();
                 for(int rule=0;rule<22;rule++)lp.removeRule(rule);
                 lp.width=lp.height=unit;
-                if(id==R.id.switch_video || id==R.id.switch_multi_camera){
-                    lp.addRule(RelativeLayout.LEFT_OF,id==R.id.switch_video?R.id.take_photo:R.id.switch_video);
-                }else{
-                    lp.addRule(RelativeLayout.RIGHT_OF,id==R.id.switch_camera?R.id.take_photo:R.id.switch_camera);
-                }
+                if(id==R.id.switch_video)lp.addRule(RelativeLayout.LEFT_OF,R.id.take_photo);
+                else lp.addRule(RelativeLayout.RIGHT_OF,R.id.take_photo);
                 lp.addRule(RelativeLayout.ALIGN_BOTTOM,R.id.take_photo);
                 lp.setMargins(gap,0,gap,(int)(16*density));
                 v.setLayoutParams(lp);
@@ -1488,7 +1509,7 @@ public class MainUI {
                     //layoutUI();
                     List<View> buttons_permanent = new ArrayList<>();
                     addIconsPanel(buttons_permanent);
-                    layoutTopIconsPanelSize(buttons_permanent);
+                    if(main_activity.getPreview().isVideo())layoutTopIconsPanelSize(buttons_permanent);
                 }
             }
         });

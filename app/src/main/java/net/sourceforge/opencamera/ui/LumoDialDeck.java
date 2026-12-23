@@ -144,6 +144,69 @@ public class LumoDialDeck extends View {
         paint.setTextSize(size);
         text(c,s,x,cy-(paint.ascent()+paint.descent())/2f,size,color,bold);
     }
+    /** Small geometric symbols in the fixed right-hand end of each scale. */
+    private void dialIcon(Canvas c,int id,float cx,float cy,int color) {
+        c.save();
+        c.translate(cx,cy);
+        c.rotate(activity.getLumoLabelRotation());
+        c.scale(dp(1),dp(1));
+        paint.setColor(color);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(1.45f);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        switch(id) {
+            case 0: // sensor / sensitivity
+                c.drawRoundRect(-7,-6,7,6,1,1,paint);
+                for(int i=-4;i<=4;i+=4) {
+                    c.drawLine(i,-9,i,-6,paint);
+                    c.drawLine(i,6,i,9,paint);
+                }
+                c.drawRect(-3,-2,3,2,paint);
+                break;
+            case 1: // shutter time
+                c.drawCircle(0,0,8,paint);
+                c.drawLine(0,0,0,-5,paint);
+                c.drawLine(0,0,4,2,paint);
+                break;
+            case 2: // iris blades
+                c.drawCircle(0,0,8.5f,paint);
+                for(int i=0;i<6;i++) {
+                    c.save(); c.rotate(i*60);
+                    c.drawLine(-2.2f,-8.2f,4.2f,2.4f,paint);
+                    c.restore();
+                }
+                break;
+            case 3: // exposure compensation
+                c.drawRoundRect(-8,-8,8,8,2,2,paint);
+                c.drawLine(-7,7,7,-7,paint);
+                c.drawLine(-5,-3,-1,-3,paint);
+                c.drawLine(-3,-5,-3,-1,paint);
+                c.drawLine(1,3,5,3,paint);
+                break;
+            case 4: // focus brackets
+                for(int i=0;i<4;i++) {
+                    c.save();c.rotate(i*90);
+                    c.drawLine(-8,-8,-3,-8,paint);
+                    c.drawLine(-8,-8,-8,-3,paint);
+                    c.restore();
+                }
+                c.drawCircle(0,0,2,paint);
+                break;
+            case 5: // white balance / daylight
+                c.drawCircle(0,0,4,paint);
+                for(int i=0;i<8;i++) {
+                    c.save();c.rotate(i*45);
+                    c.drawLine(0,-7,0,-9,paint);
+                    c.restore();
+                }
+                break;
+        }
+        paint.setStyle(Paint.Style.FILL);
+        paint.setStrokeCap(Paint.Cap.BUTT);
+        c.restore();
+    }
+
     private String scaleValue(int id,int step,Preview p,CameraController c) {
         switch(id) {
             case 0: {
@@ -189,7 +252,7 @@ public class LumoDialDeck extends View {
             for(int j=0;j<count();j++) {
                 int i=dialAt(j);
                 float x=(j%cols)*w, y=(j/cols)*h;
-                float labelW=Math.min(dp(82),w*.30f), left=x+labelW, right=x+w-dp(6), center=(left+right)/2;
+                float labelW=Math.min(dp(82),w*.30f), left=x+labelW, right=x+w-dp(34), center=(left+right)/2;
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(selected==i?0xf5302c26:0xeb151a1e);
                 c.drawRoundRect(x+dp(2),y+dp(1),x+w-dp(2),y+h-dp(1),dp(6),dp(6),paint);
@@ -229,6 +292,10 @@ public class LumoDialDeck extends View {
                     fittedText(c,modes[i].equals("M LOCK")?"M LOCK":modes[i],center,y+h/2,dp(11),sideways?h-dp(6):right-left,0xff939da1,false);
                 }
                 c.restore();
+                paint.setColor(0xff3d464b);
+                paint.setStrokeWidth(dp(1));
+                c.drawLine(right+dp(3),y+dp(8),right+dp(3),y+h-dp(8),paint);
+                dialIcon(c,i,x+w-dp(17),y+h/2,adjustable[i]?0xffcad1d4:0xff7c858a);
             }
         }
         if(getWindowVisibility()==VISIBLE && isShown())postInvalidateDelayed(250);
@@ -330,7 +397,7 @@ public class LumoDialDeck extends View {
         float x=e.getX(), y=e.getY();
         switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:
-                if(!active()) return false;
+                if(!active() || count()==0) return false;
                 int cols=columns(), rows=rows();
                 selected=dialAt(Math.min(rows-1,Math.max(0,(int)(y/(getHeight()/(float)rows)))));
                 downX=lastX=x;downY=lastY=y;travel=0;dragged=false;
@@ -363,3 +430,4 @@ public class LumoDialDeck extends View {
         }
     }
 }
+

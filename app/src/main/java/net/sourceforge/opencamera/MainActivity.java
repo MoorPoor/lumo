@@ -2134,7 +2134,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
     private AlertDialog switch_multi_camera_dialog;
 
-    private AlertDialog createSwitchMultiCameraDialog() {
+    private AlertDialog createSwitchMultiCameraDialog(boolean allCameras) {
         if( MyDebug.LOG )
             Log.d(TAG, "createSwitchMultiCameraDialog");
         long debug_time = 0;
@@ -2147,6 +2147,11 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
         int curr_camera_id = getActualCameraId();
         List<Integer> logical_camera_ids = getSameFacingLogicalCameras(curr_camera_id);
+        if (allCameras) {
+            logical_camera_ids = new ArrayList<>();
+            for (int id=0; id<preview.getCameraControllerManager().getNumberOfCameras(); id++)
+                logical_camera_ids.add(id);
+        }
         if( MyDebug.LOG )
             Log.d(TAG, "createSwitchMultiCameraDialog: time after logical_camera_ids: " + (System.currentTimeMillis() - debug_time));
 
@@ -2360,9 +2365,9 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             debug_time = System.currentTimeMillis();
         }
         //showPreview(false);
-        //AlertDialog dialog = createSwitchMultiCameraDialog();
+        //AlertDialog dialog = createSwitchMultiCameraDialog(false);
         if( switch_multi_camera_dialog == null ) {
-            switch_multi_camera_dialog = createSwitchMultiCameraDialog();
+            switch_multi_camera_dialog = createSwitchMultiCameraDialog(false);
         }
         AlertDialog dialog = switch_multi_camera_dialog;
         if( MyDebug.LOG )
@@ -2430,6 +2435,14 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                 && !preview.isTakingPhoto() && !isCameraInBackground();
     }
     public void clickedLumoSettings(View view) { clickedSettings(view); }
+
+    /** One camera selector for front, rear and the exposed physical lenses. */
+    public void clickedLumoCamera(View view) {
+        if (preview.isVideo()) { clickedSwitchCamera(view); return; }
+        if (preview.isOpeningCamera() || !preview.canSwitchCamera()) return;
+        createSwitchMultiCameraDialog(true).show();
+        MainUI.performHapticFeedback(view,0);
+    }
     public void clickedLumoDisplay(View view) {
         String[] names={"ISO","Shutter speed","Aperture","EV","Focus","White balance"};
         boolean[] checked=new boolean[names.length];
@@ -2456,30 +2469,43 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         refreshLumoQuickControls();
         MainUI.performHapticFeedback(view,0);
     }
-    public void clickedLumoHdr(View view) {
-        if(!lumoReady()||preview.isVideo()||!supportsHDR())return;
-        boolean on=applicationInterface.getPhotoMode()==MyApplicationInterface.PhotoMode.HDR;
-        PreferenceManager.getDefaultSharedPreferences(this).edit()
-                .putString(PreferenceKeys.PhotoModePreferenceKey,on?"preference_photo_mode_std":"preference_photo_mode_hdr").apply();
-        applicationInterface.getDrawPreview().updateSettings();
-        updateForSettings(true,"");
-        refreshLumoQuickControls();
-        MainUI.performHapticFeedback(view,0);
+    private void addLumoMode(List<String> labels, List<String> keys, boolean supported, String label, String key) {
+        if (supported) { labels.add(label); keys.add("preference_photo_mode_"+key); }
     }
-    public void clickedLumoTimer(View view) {
-        if(!lumoReady())return;
-        String[] values=getResources().getStringArray(R.array.preference_timer_values);
-        String[] labels=getResources().getStringArray(R.array.preference_timer_entries);
+
+    public void clickedLumoHdr(View view) {
+        if(!lumoReady()||preview.isVideo())return;
+        List<String> labels=new ArrayList<>(), keys=new ArrayList<>();
+        addLumoMode(labels,keys,true,getString(R.string.photo_mode_standard_full),"std");
+        addLumoMode(labels,keys,supportsDRO(),"DRO · Single exposure","dro");
+        addLumoMode(labels,keys,supportsHDR(),"HDR · 3 exposures","hdr");
+        addLumoMode(labels,keys,supportsCameraExtension(android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_HDR),getString(R.string.photo_mode_x_hdr_full),"x_hdr");
+        addLumoMode(labels,keys,supportsNoiseReduction(),getString(R.string.photo_mode_noise_reduction_full),"noise_reduction");
+        addLumoMode(labels,keys,supportsExpoBracketing(),getString(R.string.photo_mode_expo_bracketing_full),"expo_bracketing");
+        addLumoMode(labels,keys,supportsCameraExtension(android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_NIGHT),getString(R.string.photo_mode_x_night_full),"x_night");
+        addLumoMode(labels,keys,supportsCameraExtension(android.hardware.camera2.CameraExtensionCharacteristics.EXTENSION_AUTOMATIC),getString(R.string.photo_mode_x_auto_full),"x_auto");
         SharedPreferences prefs=PreferenceManager.getDefaultSharedPreferences(this);
-        int selected=java.util.Arrays.asList(values).indexOf(prefs.getString(PreferenceKeys.TimerPreferenceKey,"0"));
-        new android.app.AlertDialog.Builder(this).setTitle(R.string.preference_timer)
-            .setSingleChoiceItems(labels,selected,(dialog,which)->{
-                preview.cancelTimer();
-                prefs.edit().putString(PreferenceKeys.TimerPreferenceKey,values[which]).apply();
+        int selected=keys.indexOf(prefs.getString(PreferenceKeys.PhotoModePreferenceKey,"preference_photo_mode_std"));
+        new AlertDialog.Builder(this).setTitle("HDR / Photo mode")
+            .setSingleChoiceItems(labels.toArray(new String[0]),selected,(dialog,which)->{
                 dialog.dismiss();
+                if(!lumoReady()||preview.isVideo())return;
+                prefs.edit().putString(PreferenceKeys.PhotoModePreferenceKey,keys.get(which)).apply();
+                applicationInterface.getDrawPreview().updateSettings();
+                updateForSettings(true,"");
                 refreshLumoQuickControls();
                 MainUI.performHapticFeedback(view,0);
             }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+    public void clickedLumoTimer(View view) {
+        if(!lumoReady())return;
+        SharedPreferences prefs=PreferenceManager.getDefaultSharedPreferences(this);
+        String time=prefs.getString(PreferenceKeys.TimerPreferenceKey,"0");
+        String next="0".equals(time)?"3":"3".equals(time)?"10":"0";
+        preview.cancelTimer();
+        prefs.edit().putString(PreferenceKeys.TimerPreferenceKey,next).apply();
+        refreshLumoQuickControls();
+        MainUI.performHapticFeedback(view,0);
     }
     public void refreshLumoQuickControls() {
         if(preview==null||applicationInterface==null)return;
@@ -2490,8 +2516,27 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         boolean flashOn=mode!=null&&!mode.equals("flash_off");
         flash.setText("⚡"+(mode==null||mode.equals("flash_off")?" OFF":mode.contains("auto")?" A":mode.contains("torch")?" T":" ON"));
         flash.setEnabled(preview.getSupportedFlashValues()!=null&&!preview.getSupportedFlashValues().isEmpty());
-        boolean hdrOn=applicationInterface.getPhotoMode()==MyApplicationInterface.PhotoMode.HDR;
-        hdr.setText("HDR");hdr.setEnabled(!preview.isVideo()&&supportsHDR());
+        MyApplicationInterface.PhotoMode photoMode=applicationInterface.getPhotoMode();
+        boolean hdrOn=photoMode!=MyApplicationInterface.PhotoMode.Standard;
+        String hdrLabel;
+        switch(photoMode) {
+            case DRO: hdrLabel="DRO"; break;
+            case HDR: hdrLabel="HDR ON"; break;
+            case X_HDR: hdrLabel="X-HDR"; break;
+            case NoiseReduction: hdrLabel="NR"; break;
+            case ExpoBracketing: hdrLabel="BRKT"; break;
+            case X_Night: hdrLabel="NIGHT"; break;
+            case X_Auto: hdrLabel="AUTO"; break;
+            case FocusBracketing: hdrLabel="FOCUS"; break;
+            case FastBurst: hdrLabel="BURST"; break;
+            case Panorama: hdrLabel="PANO"; break;
+            case X_Bokeh: hdrLabel="BOKEH"; break;
+            case X_Beauty: hdrLabel="BEAUTY"; break;
+            default: hdrLabel="HDR"; break;
+        }
+        hdr.setText(hdrLabel);hdr.setEnabled(!preview.isVideo());
+        hdr.setContentDescription("HDR / Photo mode: "+hdrLabel);
+        if(!preview.isVideo())findViewById(R.id.switch_camera).setContentDescription(getString(R.string.choose_camera));
         String time=PreferenceManager.getDefaultSharedPreferences(this).getString(PreferenceKeys.TimerPreferenceKey,"0");
         timer.setText("◷ "+("0".equals(time)?"OFF":time+"s"));
         int amber=0xffffb04b, white=0xffeeeeee;
