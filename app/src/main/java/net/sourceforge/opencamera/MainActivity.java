@@ -2419,7 +2419,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             View v=findViewById(id);
             if(v!=null)v.invalidate();
         }
-        for(int id:new int[]{R.id.lumo_flash,R.id.lumo_hdr,R.id.lumo_timer,R.id.settings,R.id.switch_camera,R.id.switch_multi_camera,R.id.switch_video,R.id.gallery}){
+        for(int id:new int[]{R.id.lumo_display,R.id.lumo_flash,R.id.lumo_hdr,R.id.lumo_timer,R.id.settings,R.id.switch_camera,R.id.switch_multi_camera,R.id.switch_video,R.id.gallery}){
             View v=findViewById(id);
             if(v!=null)v.setRotation(getLumoLabelRotation());
         }
@@ -2430,6 +2430,19 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                 && !preview.isTakingPhoto() && !isCameraInBackground();
     }
     public void clickedLumoSettings(View view) { clickedSettings(view); }
+    public void clickedLumoDisplay(View view) {
+        String[] names={"ISO","Shutter speed","Aperture","EV","Focus","White balance"};
+        boolean[] checked=new boolean[names.length];
+        SharedPreferences prefs=PreferenceManager.getDefaultSharedPreferences(this);
+        for(int i=0;i<checked.length;i++)checked[i]=prefs.getBoolean("lumo_show_dial_"+i,true);
+        new android.app.AlertDialog.Builder(this).setTitle("LUMO · Display")
+          .setMultiChoiceItems(names,checked,(d,i,on)->checked[i]=on)
+          .setPositiveButton(android.R.string.ok,(d,w)->{
+              SharedPreferences.Editor e=prefs.edit();
+              for(int i=0;i<checked.length;i++)e.putBoolean("lumo_show_dial_"+i,checked[i]);
+              e.apply();mainUI.layoutUI();
+          }).setNegativeButton(android.R.string.cancel,null).show();
+    }
 
     public void clickedLumoFlash(View view) {
         if(!lumoReady())return;

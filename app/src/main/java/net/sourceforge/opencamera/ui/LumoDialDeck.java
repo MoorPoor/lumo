@@ -47,7 +47,19 @@ public class LumoDialDeck extends View {
     private float dp(float v) { return v * density; }
     private boolean top() { return getId()==R.id.lumo_top_deck; }
     private int first() { return top()?0:2; }
-    private int count() { return top()?2:4; }
+    public static boolean enabled(Context context,int id) {
+        return android.preference.PreferenceManager.getDefaultSharedPreferences(context).getBoolean("lumo_show_dial_"+id,true);
+    }
+    public static int visibleCount(Context context,boolean top) {
+        int n=0;
+        for(int i=top?0:2;i<(top?2:6);i++)if(enabled(context,i))n++;
+        return n;
+    }
+    private int count() { return visibleCount(activity,top()); }
+    private int dialAt(int row) {
+        for(int i=first();i<(top()?2:6);i++)if(enabled(activity,i)&&row--==0)return i;
+        return -1;
+    }
     private int columns() { return 1; }
     private int rows() { return count()/columns(); }
     private float tickSpacing() { return dp(15); }
@@ -124,6 +136,14 @@ public class LumoDialDeck extends View {
         c.drawText(s,x,y,paint);
         c.restore();
     }
+    private void fittedText(Canvas c,String s,float x,float cy,float size,float available,int color,boolean bold) {
+        paint.setTypeface(Typeface.create("sans-serif-condensed",bold?Typeface.BOLD:Typeface.NORMAL));
+        paint.setTextSize(size);
+        float measured=paint.measureText(s);
+        if(measured>available)size*=available/measured;
+        paint.setTextSize(size);
+        text(c,s,x,cy-(paint.ascent()+paint.descent())/2f,size,color,bold);
+    }
     private String scaleValue(int id,int step,Preview p,CameraController c) {
         switch(id) {
             case 0: {
@@ -160,21 +180,29 @@ public class LumoDialDeck extends View {
 
     @Override protected void onDraw(Canvas c) {
         super.onDraw(c);
-        if (active()) {
+        if (active() && count()>0) {
             readValues();
             Preview p=activity.getPreview();
             CameraController camera=p.getCameraController();
             int cols=columns(), rows=rows();
             float w=getWidth()/(float)cols, h=getHeight()/(float)rows;
             for(int j=0;j<count();j++) {
-                int i=first()+j;
+                int i=dialAt(j);
                 float x=(j%cols)*w, y=(j/cols)*h;
                 float labelW=Math.min(dp(82),w*.30f), left=x+labelW, right=x+w-dp(6), center=(left+right)/2;
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(selected==i?0xf5302c26:0xeb151a1e);
                 c.drawRoundRect(x+dp(2),y+dp(1),x+w-dp(2),y+h-dp(1),dp(6),dp(6),paint);
-                text(c,LABEL[i]+"  "+modes[i],x+labelW/2,y+dp(13),dp(9),0xffbbc3c8,true);
-                text(c,values[i],x+labelW/2,y+h-dp(7),dp(13),adjustable[i]?AMBER:0xff9ca4a7,true);
+                boolean sideways=activity.getLumoLabelRotation()%180!=0;
+                if(sideways) {
+                    // Separate physical columns for title, mode and value; fit each to the row height.
+                    fittedText(c,LABEL[i],x+labelW*.20f,y+h/2,dp(11),h-dp(6),0xffbbc3c8,true);
+                    fittedText(c,modes[i],x+labelW*.46f,y+h/2,dp(9),h-dp(6),0xffbbc3c8,false);
+                    fittedText(c,values[i],x+labelW*.77f,y+h/2,dp(13),h-dp(6),adjustable[i]?AMBER:0xff9ca4a7,true);
+                } else {
+                    text(c,LABEL[i]+"  "+modes[i],x+labelW/2,y+dp(13),dp(9),0xffbbc3c8,true);
+                    text(c,values[i],x+labelW/2,y+h-dp(7),dp(13),adjustable[i]?AMBER:0xff9ca4a7,true);
+                }
                 c.save();
                 c.clipRect(left,y+dp(2),right,y+h-dp(2));
                 if(adjustable[i]){
@@ -189,13 +217,16 @@ public class LumoDialDeck extends View {
                         paint.setColor(major?0xffe6e9ea:0xffa4adb1);
                         paint.setAlpha((int)(255*Math.max(0,alpha)));
                         paint.setStrokeWidth(dp(major?1.8f:1f));
-                        c.drawLine(xx,y+dp(5),xx,y+dp(major?22:16),paint);
-                        if(major && k!=0)text(c,label,xx,y+h-dp(4),dp(9),0xffabb5ba,false);
+                        c.drawLine(xx,y+dp(4),xx,y+dp(sideways?(major?13:10):(major?22:16)),paint);
+                        if(major && k!=0) {
+                            if(sideways)fittedText(c,label,xx,y+dp(14)+(h-dp(16))/2,dp(9),h-dp(17),0xffabb5ba,false);
+                            else text(c,label,xx,y+h-dp(4),dp(9),0xffabb5ba,false);
+                        }
                     }
                     paint.setColor(AMBER);paint.setStrokeWidth(dp(2.5f));
                     c.drawLine(center,y+dp(3),center,y+dp(25),paint);
                 } else {
-                    text(c,modes[i].equals("M LOCK")?"MANUAL EXPOSURE":modes[i],center,y+h*.63f,dp(11),0xff939da1,false);
+                    fittedText(c,modes[i].equals("M LOCK")?"M LOCK":modes[i],center,y+h/2,dp(11),sideways?h-dp(6):right-left,0xff939da1,false);
                 }
                 c.restore();
             }
@@ -224,7 +255,7 @@ public class LumoDialDeck extends View {
         return Math.max(p.getMinimumExposureTime(),Math.min(p.getMaximumExposureTime(),n));
     }
     private boolean adjust(int id,int step,boolean tap) {
-        if(!active()) return false;
+        if(!active() || count()==0) return false;
         readValues();
         if(!adjustable[id]) return false;
         Preview p=activity.getPreview();
@@ -301,8 +332,7 @@ public class LumoDialDeck extends View {
             case MotionEvent.ACTION_DOWN:
                 if(!active()) return false;
                 int cols=columns(), rows=rows();
-                selected=first()+Math.min(rows-1,Math.max(0,(int)(y/(getHeight()/(float)rows))))*cols
-                        +Math.min(cols-1,Math.max(0,(int)(x/(getWidth()/(float)cols))));
+                selected=dialAt(Math.min(rows-1,Math.max(0,(int)(y/(getHeight()/(float)rows)))));
                 downX=lastX=x;downY=lastY=y;travel=0;dragged=false;
                 getParent().requestDisallowInterceptTouchEvent(true);invalidate();return true;
             case MotionEvent.ACTION_MOVE:

@@ -20,7 +20,11 @@
         android:layout_toLeftOf="@+id/settings"
         android:gravity="center"
         android:orientation="horizontal">
-        <TextView android:id="@+id/lumo_flash" android:layout_width="70dp" android:layout_height="44dp"
+        <TextView android:id="@+id/lumo_display" android:layout_width="44dp" android:layout_height="44dp"
+            android:gravity="center" android:text="≡" android:textSize="24sp" android:textColor="#eeeeee"
+            android:contentDescription="Visible manual controls" android:clickable="true" android:focusable="true"
+            android:onClick="clickedLumoDisplay" android:background="@drawable/lumo_control_bg"/>
+        <TextView android:id="@+id/lumo_flash" android:layout_width="58dp" android:layout_height="44dp"
             android:gravity="center" android:text="⚡ OFF" android:textSize="12sp" android:textColor="#eeeeee"
             android:contentDescription="@string/flash_mode" android:clickable="true" android:focusable="true" android:onClick="clickedLumoFlash"
             android:background="?android:attr/selectableItemBackground"/>
@@ -28,7 +32,7 @@
             android:gravity="center" android:text="HDR" android:textSize="12sp" android:textColor="#eeeeee"
             android:contentDescription="@string/photo_mode_hdr" android:clickable="true" android:focusable="true" android:onClick="clickedLumoHdr"
             android:background="?android:attr/selectableItemBackground"/>
-        <TextView android:id="@+id/lumo_timer" android:layout_width="70dp" android:layout_height="44dp"
+        <TextView android:id="@+id/lumo_timer" android:layout_width="58dp" android:layout_height="44dp"
             android:gravity="center" android:text="◷ OFF" android:textSize="12sp" android:textColor="#eeeeee"
             android:contentDescription="@string/preference_timer" android:clickable="true" android:focusable="true" android:onClick="clickedLumoTimer"
             android:background="?android:attr/selectableItemBackground"/>

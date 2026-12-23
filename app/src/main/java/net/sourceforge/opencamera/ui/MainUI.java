@@ -916,13 +916,34 @@ public class MainUI {
             RelativeLayout.LayoutParams lp=(RelativeLayout.LayoutParams)deck.getLayoutParams();
             for(int rule=0;rule<22;rule++)lp.removeRule(rule);
             lp.width=Math.max((int)(200*density),screenWidth-(int)(14*density));
-            lp.height=(int)((top?2:4)*40*density);
+            lp.height=(int)(LumoDialDeck.visibleCount(main_activity,top)*44*density);
             lp.addRule(top?RelativeLayout.ALIGN_PARENT_TOP:portrait?RelativeLayout.ABOVE:RelativeLayout.ALIGN_PARENT_BOTTOM,
                 !top&&portrait?R.id.take_photo:RelativeLayout.TRUE);
             lp.addRule(top&&portrait?RelativeLayout.ALIGN_PARENT_LEFT:RelativeLayout.CENTER_HORIZONTAL);
             lp.setMargins(margin,(int)((top?56:8)*density),margin,(int)(6*density));
             deck.setLayoutParams(lp);
+            deck.setVisibility(lp.height==0?View.GONE:View.VISIBLE);
             deck.invalidate();
+        }
+        if(!main_activity.getPreview().isVideo()) {
+            int unit=(int)(44*density), gap=(int)(6*density);
+            // One horizontal bottom row, with the shutter remaining centered.
+            for(int id:new int[]{R.id.switch_video,R.id.switch_camera,R.id.switch_multi_camera,R.id.gallery}){
+                View v=main_activity.findViewById(id);
+                RelativeLayout.LayoutParams lp=(RelativeLayout.LayoutParams)v.getLayoutParams();
+                for(int rule=0;rule<22;rule++)lp.removeRule(rule);
+                lp.width=lp.height=unit;
+                if(id==R.id.switch_video || id==R.id.switch_multi_camera){
+                    lp.addRule(RelativeLayout.LEFT_OF,id==R.id.switch_video?R.id.take_photo:R.id.switch_video);
+                }else{
+                    lp.addRule(RelativeLayout.RIGHT_OF,id==R.id.switch_camera?R.id.take_photo:R.id.switch_camera);
+                }
+                lp.addRule(RelativeLayout.ALIGN_BOTTOM,R.id.take_photo);
+                lp.setMargins(gap,0,gap,(int)(16*density));
+                v.setLayoutParams(lp);
+                v.setBackgroundResource(R.drawable.lumo_control_bg);
+            }
+            settings.setBackgroundResource(R.drawable.lumo_control_bg);
         }
         simplifyLumoIcons();
         main_activity.refreshLumoQuickControls();
