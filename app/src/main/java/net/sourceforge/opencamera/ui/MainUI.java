@@ -866,6 +866,20 @@ public class MainUI {
         }
 
         if( !popup_container_only ) {
+            View deck = main_activity.findViewById(R.id.lumo_dial_deck);
+            RelativeLayout.LayoutParams deckParams = (RelativeLayout.LayoutParams) deck.getLayoutParams();
+            float deckDensity = main_activity.getResources().getDisplayMetrics().density;
+            int deckMargin = (int)(12*deckDensity+0.5f);
+            deckParams.addRule(RelativeLayout.ABOVE, system_orientation_portrait ? R.id.take_photo : 0);
+            deckParams.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM, system_orientation_portrait ? 0 : RelativeLayout.TRUE);
+            deckParams.addRule(RelativeLayout.CENTER_HORIZONTAL, RelativeLayout.TRUE);
+            int deckScreenWidth = system_orientation_portrait ? Math.min(display_size.x,display_size.y) : Math.max(display_size.x,display_size.y);
+            int available = deckScreenWidth - (int)((system_orientation_portrait ? 24 : 200)*deckDensity);
+            deckParams.width = Math.max((int)(220*deckDensity), Math.min(available,(int)(470*deckDensity)));
+            deckParams.height = (int)((deckParams.width > 390*deckDensity ? 86 : 166)*deckDensity);
+            deckParams.setMargins(deckMargin,0,deckMargin,(int)(8*deckDensity));
+            deck.setLayoutParams(deckParams);
+            deck.invalidate();
             setTakePhotoIcon();
             // no need to call setSwitchCameraContentDescription()
         }
