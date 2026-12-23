@@ -878,7 +878,14 @@ public class MainUI {
 
     private void simplifyLumoIcons() {
         // Keep the original video controls; in photo mode use one settings entry.
+        View quick=main_activity.findViewById(R.id.lumo_quick_row);
+        quick.setVisibility(main_activity.getPreview().isVideo() || inImmersiveMode() || main_activity.findViewById(R.id.settings).getVisibility()!=View.VISIBLE ? View.GONE : View.VISIBLE);
         if(main_activity.getPreview().isVideo()) return;
+        main_activity.findViewById(R.id.zoom_seekbar).setVisibility(View.INVISIBLE);
+        if(main_activity.getApplicationInterface().getPhotoMode()!=MyApplicationInterface.PhotoMode.FocusBracketing){
+            main_activity.findViewById(R.id.focus_seekbar).setVisibility(View.GONE);
+            main_activity.findViewById(R.id.focus_bracketing_target_seekbar).setVisibility(View.GONE);
+        }
         List<View> old = new ArrayList<>();
         onScreenIcons.addOnScreenIcons(old);
         old.add(main_activity.findViewById(R.id.popup));
@@ -898,22 +905,27 @@ public class MainUI {
             sp.width=sp.height=(int)(44*density);
             sp.setMargins(margin,(int)(8*density),margin,margin);
             settings.setLayoutParams(sp);
+            View quick=main_activity.findViewById(R.id.lumo_quick_row);
+            RelativeLayout.LayoutParams qp=(RelativeLayout.LayoutParams)quick.getLayoutParams();
+            qp.setMargins(0,(int)(8*density),margin,0);
+            quick.setLayoutParams(qp);
         }
         for(int id:new int[]{R.id.lumo_top_deck,R.id.lumo_dial_deck}){
             boolean top=id==R.id.lumo_top_deck;
             View deck=main_activity.findViewById(id);
             RelativeLayout.LayoutParams lp=(RelativeLayout.LayoutParams)deck.getLayoutParams();
             for(int rule=0;rule<22;rule++)lp.removeRule(rule);
-            lp.width=Math.max((int)(200*density),screenWidth-(int)((portrait?(top?60:14):190)*density));
-            lp.height=(int)((top?(portrait?2:1):(portrait?4:2))*40*density);
+            lp.width=Math.max((int)(200*density),screenWidth-(int)(14*density));
+            lp.height=(int)((top?2:4)*40*density);
             lp.addRule(top?RelativeLayout.ALIGN_PARENT_TOP:portrait?RelativeLayout.ABOVE:RelativeLayout.ALIGN_PARENT_BOTTOM,
                 !top&&portrait?R.id.take_photo:RelativeLayout.TRUE);
             lp.addRule(top&&portrait?RelativeLayout.ALIGN_PARENT_LEFT:RelativeLayout.CENTER_HORIZONTAL);
-            lp.setMargins(margin,(int)(8*density),margin,(int)(6*density));
+            lp.setMargins(margin,(int)((top?56:8)*density),margin,(int)(6*density));
             deck.setLayoutParams(lp);
             deck.invalidate();
         }
         simplifyLumoIcons();
+        main_activity.refreshLumoQuickControls();
     }
 
     void addIconsPanel(List<View> buttons_permanent) {
@@ -1373,6 +1385,7 @@ public class MainUI {
                         cancelPanoramaButton.setVisibility(visibility);
                     }
                 }
+                simplifyLumoIcons();
                 if( !immersive_mode ) {
                     // make sure the GUI is set up as expected
                     showGUI();

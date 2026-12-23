@@ -436,13 +436,19 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         // initialise state of on-screen icons
         mainUI.getOnScreenIcons().updateOnScreenIcons();
 
-        if( MainActivity.lock_to_landscape ) {
+        if( true ) {
             // listen for orientation event change (only required if lock_to_landscape==true
             // (MainUI.onOrientationChanged() does nothing if lock_to_landscape==false)
             orientationEventListener = new OrientationEventListener(this) {
                 @Override
                 public void onOrientationChanged(int orientation) {
-                    MainActivity.this.mainUI.onOrientationChanged(orientation);
+                    if(orientation==OrientationEventListener.ORIENTATION_UNKNOWN) return;
+                    int rounded=((orientation+45)/90*90)%360;
+                    int diff=Math.abs(orientation-lumoOrientation);
+                    if(Math.min(diff,360-diff)>60 && rounded!=lumoOrientation){
+                        lumoOrientation=rounded;
+                        refreshLumoOrientation();
+                    }
                 }
             };
             if( MyDebug.LOG )
@@ -2405,15 +2411,80 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         mainUI.toggleExposureUI();
     }
 
-    public void clickedLumoSettings(View view) {
-        if(preview.isVideo()) { clickedSettings(view); return; }
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("LUMO")
-            .setItems(new String[]{"Photo / HDR / RAW / Flash", "Manual exposure (classic)", "All settings"}, (dialog,which)->{
-                if(which==0) clickedPopupSettings(view);
-                else if(which==1) clickedExposure(view);
-                else clickedSettings(view);
-            }).show();
+    private int lumoOrientation;
+    public int getLumoLabelRotation() { return (360-lumoOrientation)%360; }
+    private void refreshLumoOrientation() {
+        for(int id:new int[]{R.id.lumo_top_deck,R.id.lumo_dial_deck}) {
+            View v=findViewById(id);
+            if(v!=null)v.invalidate();
+        }
+        for(int id:new int[]{R.id.lumo_flash,R.id.lumo_hdr,R.id.lumo_timer,R.id.settings,R.id.switch_camera,R.id.switch_multi_camera,R.id.switch_video,R.id.gallery}){
+            View v=findViewById(id);
+            if(v!=null)v.setRotation(getLumoLabelRotation());
+        }
+    }
+
+    private boolean lumoReady() {
+        return preview!=null && preview.getCameraController()!=null && !preview.isPreviewStarting()
+                && !preview.isTakingPhoto() && !isCameraInBackground();
+    }
+    public void clickedLumoSettings(View view) { clickedSettings(view); }
+
+    public void clickedLumoFlash(View view) {
+        if(!lumoReady())return;
+        java.util.List<String> modes=preview.getSupportedFlashValues();
+        if(modes==null||modes.isEmpty())return;
+        java.util.ArrayList<String> available=new java.util.ArrayList<>();
+        for(String mode:modes)if(!preview.isVideo()||Preview.isFlashSupportedForVideo(mode))available.add(mode);
+        if(available.isEmpty())return;
+        int next=(available.indexOf(preview.getCurrentFlashValue())+1)%available.size();
+        preview.updateFlash(available.get(next));
+        refreshLumoQuickControls();
+        MainUI.performHapticFeedback(view,0);
+    }
+    public void clickedLumoHdr(View view) {
+        if(!lumoReady()||preview.isVideo()||!supportsHDR())return;
+        boolean on=applicationInterface.getPhotoMode()==MyApplicationInterface.PhotoMode.HDR;
+        PreferenceManager.getDefaultSharedPreferences(this).edit()
+                .putString(PreferenceKeys.PhotoModePreferenceKey,on?"preference_photo_mode_std":"preference_photo_mode_hdr").apply();
+        applicationInterface.getDrawPreview().updateSettings();
+        updateForSettings(true,"");
+        refreshLumoQuickControls();
+        MainUI.performHapticFeedback(view,0);
+    }
+    public void clickedLumoTimer(View view) {
+        if(!lumoReady())return;
+        String[] values=getResources().getStringArray(R.array.preference_timer_values);
+        String[] labels=getResources().getStringArray(R.array.preference_timer_entries);
+        SharedPreferences prefs=PreferenceManager.getDefaultSharedPreferences(this);
+        int selected=java.util.Arrays.asList(values).indexOf(prefs.getString(PreferenceKeys.TimerPreferenceKey,"0"));
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.preference_timer)
+            .setSingleChoiceItems(labels,selected,(dialog,which)->{
+                preview.cancelTimer();
+                prefs.edit().putString(PreferenceKeys.TimerPreferenceKey,values[which]).apply();
+                dialog.dismiss();
+                refreshLumoQuickControls();
+                MainUI.performHapticFeedback(view,0);
+            }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+    public void refreshLumoQuickControls() {
+        if(preview==null||applicationInterface==null)return;
+        android.widget.TextView flash=findViewById(R.id.lumo_flash);
+        android.widget.TextView hdr=findViewById(R.id.lumo_hdr);
+        android.widget.TextView timer=findViewById(R.id.lumo_timer);
+        String mode=preview.getCurrentFlashValue();
+        boolean flashOn=mode!=null&&!mode.equals("flash_off");
+        flash.setText("⚡"+(mode==null||mode.equals("flash_off")?" OFF":mode.contains("auto")?" A":mode.contains("torch")?" T":" ON"));
+        flash.setEnabled(preview.getSupportedFlashValues()!=null&&!preview.getSupportedFlashValues().isEmpty());
+        boolean hdrOn=applicationInterface.getPhotoMode()==MyApplicationInterface.PhotoMode.HDR;
+        hdr.setText("HDR");hdr.setEnabled(!preview.isVideo()&&supportsHDR());
+        String time=PreferenceManager.getDefaultSharedPreferences(this).getString(PreferenceKeys.TimerPreferenceKey,"0");
+        timer.setText("◷ "+("0".equals(time)?"OFF":time+"s"));
+        int amber=0xffffb04b, white=0xffeeeeee;
+        hdr.setOnLongClickListener(v->{ clickedPopupSettings(v); return true; });
+        flash.setTextColor(flashOn?amber:white);hdr.setTextColor(hdrOn?amber:white);timer.setTextColor("0".equals(time)?white:amber);
+        flash.setAlpha(flash.isEnabled()?1f:.4f);hdr.setAlpha(hdr.isEnabled()?1f:.4f);
+        refreshLumoOrientation();
     }
 
     public void clickedSettings(View view) {
@@ -3884,7 +3955,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         }
         else {
             // allow orientation to change for camera, even if user has locked orientation
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         }
         if( preview != null ) {
             // also need to call preview.setCameraDisplayOrientation, as this handles if the user switched from portrait to reverse landscape whilst in settings/etc
@@ -5163,7 +5234,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             if( preview.supportsZoom() ) {
                 setZoomSeekbar();
 
-                if( sharedPreferences.getBoolean(PreferenceKeys.ShowZoomSliderControlsPreferenceKey, true) ) {
+                if( preview.isVideo() && sharedPreferences.getBoolean(PreferenceKeys.ShowZoomSliderControlsPreferenceKey, true) ) {
                     if( !mainUI.inImmersiveMode() ) {
                         zoomSeekBar.setVisibility(View.VISIBLE);
                     }
@@ -5474,6 +5545,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         if( !block_startup_toast ) {
             this.showPhotoVideoToast(false);
         }
+        refreshLumoQuickControls();
         block_startup_toast = false;
         if( MyDebug.LOG )
             Log.d(TAG, "cameraSetup: total time for cameraSetup: " + (System.currentTimeMillis() - debug_time));
@@ -5630,7 +5702,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     }
 
     void setManualFocusSeekBarVisibility(final boolean is_target_distance) {
-        boolean is_visible = showManualFocusSeekbar(is_target_distance);
+        boolean is_visible = showManualFocusSeekbar(is_target_distance) && (preview.isVideo() || is_target_distance || applicationInterface.getPhotoMode()==MyApplicationInterface.PhotoMode.FocusBracketing);
         SeekBar focusSeekBar = findViewById(is_target_distance ? R.id.focus_bracketing_target_seekbar : R.id.focus_seekbar);
         final int visibility = is_visible ? View.VISIBLE : View.GONE;
         focusSeekBar.setVisibility(visibility);

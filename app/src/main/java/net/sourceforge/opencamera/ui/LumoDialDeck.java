@@ -48,14 +48,14 @@ public class LumoDialDeck extends View {
     private boolean top() { return getId()==R.id.lumo_top_deck; }
     private int first() { return top()?0:2; }
     private int count() { return top()?2:4; }
-    private int columns() { return getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE ? 2 : 1; }
+    private int columns() { return 1; }
     private int rows() { return count()/columns(); }
     private float tickSpacing() { return dp(15); }
     private boolean active() {
         Preview p = activity.getPreview();
         MainUI ui = activity.getMainUI();
         return p != null && ui != null && p.getCameraController() != null
-                && !p.isPreviewStarting() && !p.isVideo() && !p.isTakingPhoto()
+                && !p.isPreviewStarting() && !p.isVideo() && !p.isTakingPhoto() && !activity.isCameraInBackground()
                 && !ui.inImmersiveMode() && !ui.popupIsOpen() && !ui.isExposureUIOpen()
                 && activity.findViewById(R.id.settings).getVisibility() == View.VISIBLE;
     }
@@ -116,7 +116,13 @@ public class LumoDialDeck extends View {
         paint.setTextSize(size);
         paint.setTypeface(Typeface.create("sans-serif-condensed",bold ? Typeface.BOLD : Typeface.NORMAL));
         paint.setTextAlign(Paint.Align.CENTER);
+        c.save();
+        int rotation=activity.getLumoLabelRotation();
+        // Keep the text centred on its original anchor while rotating its baseline.
+        float pivot=y+(paint.ascent()+paint.descent())/2f;
+        c.rotate(rotation,x,pivot);
         c.drawText(s,x,y,paint);
+        c.restore();
     }
     private String scaleValue(int id,int step,Preview p,CameraController c) {
         switch(id) {
