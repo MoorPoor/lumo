@@ -3769,12 +3769,12 @@ public class MyApplicationInterface extends BasicApplicationInterface {
         return success;
     }
 
-    @Override
     /** Test build: exposure bracketing with DNG enabled acts as "HDR Lab". */
     private boolean isHdrLab() {
         return getPhotoMode() == PhotoMode.ExpoBracketing && getRawPref() == RawPref.RAWPREF_JPEG_DNG;
     }
 
+    @Override
     public boolean onRawBurstPictureTaken(List<RawImage> raw_images, Date current_date) {
         if( MyDebug.LOG )
             Log.d(TAG, "onRawBurstPictureTaken");
