@@ -1097,4 +1097,7 @@
             <li>Various other improvements and bug fixes.\n</li>
         </ul>
     </string>
+    <string name="lumo_cat_settings">Settings</string>
+    <string name="lumo_cat_quick">Quick options</string>
+    <string name="lumo_info">A fork of Open Camera by Mark Harman (GPL v3)\ngithub.com/MoorPoor/lumo</string>
 </resources>

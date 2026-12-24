@@ -32,6 +32,7 @@ public class LumoDialDeck extends View {
     private final boolean[] adjustable = new boolean[6];
     private final float[] dialPosition = new float[6];
     private int selected = -1;
+    private static final float IDLE = 0.45f;
     private float downX, downY, lastX, lastY, travel;
     private boolean dragged;
     private long lastHaptic;
@@ -42,6 +43,7 @@ public class LumoDialDeck extends View {
         density = getResources().getDisplayMetrics().density;
         setContentDescription("LUMO: ISO, shutter speed, aperture, exposure compensation, focus, white balance. Tap for auto or manual, drag to adjust.");
         setFocusable(true);
+        setAlpha(IDLE);
     }
 
     private float dp(float v) { return v * density; }
@@ -394,6 +396,13 @@ public class LumoDialDeck extends View {
 
     @Override public boolean performClick() { super.performClick(); return true; }
     @Override public boolean onTouchEvent(MotionEvent e) {
+        int action = e.getActionMasked();
+        if( action == MotionEvent.ACTION_DOWN && active() ) {
+            animate().cancel();
+            setAlpha(1f);
+        }
+        else if( action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL )
+            animate().alpha(IDLE).setStartDelay(2000).setDuration(400);
         float x=e.getX(), y=e.getY();
         switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:

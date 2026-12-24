@@ -8274,6 +8274,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
             return;
         }
 
+        final boolean fake = true; // LUMO: only our own view can be rotated
         final Activity activity = (Activity)this.getContext();
         // We get a crash on emulator at least if Toast constructor isn't run on main thread (e.g., the toast for taking a photo when on timer).
         // Also see http://stackoverflow.com/questions/13267239/toast-from-a-non-ui-thread
@@ -8294,7 +8295,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                 if( MyDebug.LOG )
                     Log.d(TAG, "shadow_radius: " + shadow_radius);
 
-                if( use_fake_toast ) {
+                if( fake ) {
                     if( active_fake_toast != null ) {
                         // re-use existing fake toast
                         if( MyDebug.LOG )
@@ -8316,6 +8317,12 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                         final FrameLayout rootLayout = activity.findViewById(android.R.id.content);
                         rootLayout.addView(active_fake_toast);
                     }
+
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER);
+                    active_fake_toast.setLayoutParams(lp);
+                    active_fake_toast.setPadding(0, 0, 0, 0);
+                    active_fake_toast.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 26);
+                    active_fake_toast.setRotation(((net.sourceforge.opencamera.MainActivity)getContext()).getLumoLabelRotation());
 
                     // in theory the fake_toast_handler should only have a callback on it if re-using an existing fake toast,
                     // but we remove callbacks always just in case
