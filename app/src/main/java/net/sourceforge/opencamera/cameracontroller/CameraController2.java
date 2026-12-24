@@ -7131,15 +7131,6 @@ public class CameraController2 extends CameraController {
                             if( MyDebug.LOG )
                                 Log.d(TAG, "optimise for dark scene");
                             n_burst = noise_reduction_low_light ? N_IMAGES_NR_DARK_LOW_LIGHT : N_IMAGES_NR_DARK;
-                            // LUMO test: longer exposure (max 1/10s), lower ISO, same brightness
-                            if( !camera_settings.has_iso && capture_result_exposure_time < 100000000L ) {
-                                long t = Math.min(100000000L, capture_result_exposure_time*5/2);
-                                int iso = (int)Math.max(100, capture_result_iso * capture_result_exposure_time / t);
-                                stillBuilder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF);
-                                stillBuilder.set(CaptureRequest.SENSOR_SENSITIVITY, iso);
-                                stillBuilder.set(CaptureRequest.SENSOR_EXPOSURE_TIME, t);
-                                stillBuilder.set(CaptureRequest.SENSOR_FRAME_DURATION, t);
-                            }
                             // Versions previous to 1.51 would switch to manual mode and overexpose in bright scenes; however on more modern devices such as Samsung and
                             // Pixels, this means that we lose the benefit of manufacturer algorithms creating a worse result. So we're better off staying in auto mode.
                             // (Even on old versions, we didn't do this for OnePlus devices, due to bug on OnePlus 3T where manual mode can't be set above 800, so this
