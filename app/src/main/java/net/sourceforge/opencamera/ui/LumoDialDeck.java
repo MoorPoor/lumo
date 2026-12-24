@@ -48,7 +48,7 @@ public class LumoDialDeck extends View {
 
     private float dp(float v) { return v * density; }
     private boolean top() { return getId()==R.id.lumo_top_deck; }
-    private int first() { return top()?0:2; }
+    private int first() { return top()?0:split(activity); }
     public static boolean enabled(Context context,int id) {
         return android.preference.PreferenceManager.getDefaultSharedPreferences(context).getBoolean("lumo_show_dial_"+id,true);
     }
@@ -59,16 +59,24 @@ public class LumoDialDeck extends View {
         for(int i=0;i<6;i++)o[i]=s.length()==6?s.charAt(i)-'0':i;
         return o;
     }
+    /** How many dials belong to the top group. */
+    private static int split(Context context) {
+        return android.preference.PreferenceManager.getDefaultSharedPreferences(context).getInt("lumo_dial_top",2);
+    }
+    private static int dropRow=-1;
+    private static boolean dropTop;
     public static int visibleCount(Context context,boolean top) {
         int n=0;
         int[] o=order(context);
-        for(int i=top?0:2;i<(top?2:6);i++)if(editing||enabled(context,o[i]))n++;
+        int split=split(context);
+        for(int i=top?0:split;i<(top?split:6);i++)if(editing||enabled(context,o[i]))n++;
+        if(editing)n++; // empty row as drop target
         return n;
     }
     private int count() { return visibleCount(activity,top()); }
     private int dialAt(int row) {
         int[] o=order(activity);
-        for(int i=first();i<(top()?2:6);i++)if((editing||enabled(activity,o[i]))&&row--==0)return o[i];
+        for(int i=first();i<(top()?split(activity):6);i++)if((editing||enabled(activity,o[i]))&&row--==0)return o[i];
         return -1;
     }
     private int columns() { return 1; }
@@ -264,7 +272,15 @@ public class LumoDialDeck extends View {
                 int i=dialAt(j);
                 float x=(j%cols)*w, y=(j/cols)*h;
                 float labelW=Math.min(dp(82),w*.30f), left=x+labelW, right=x+w-dp(34), center=(left+right)/2;
-                if(editing) { drawEditRow(c,i,x,y,w,h); continue; }
+                if(editing) {
+                    if(i>=0) drawEditRow(c,i,x,y,w,h);
+                    else fittedText(c,"+",x+w/2,y+h/2,dp(20),h-dp(4),0xaaffffff,false);
+                    if(dropRow==j && dropTop==top()) {
+                        paint.setColor(AMBER);
+                        c.drawRect(x+dp(4),y,x+w-dp(4),y+dp(3),paint);
+                    }
+                    continue;
+                }
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(selected==i?0xf5302c26:0xeb151a1e);
                 c.drawRoundRect(x+dp(2),y+dp(1),x+w-dp(2),y+h-dp(1),dp(6),dp(6),paint);
@@ -321,42 +337,61 @@ public class LumoDialDeck extends View {
         fittedText(c,LABEL[i],x+w/2,y+h/2,dp(14),h-dp(6),enabled(activity,i)?AMBER:0xff7c858a,true);
         fittedText(c,enabled(activity,i)?"\u2611":"\u2610",x+w-dp(24),y+h/2,dp(22),dp(36),0xffe6e9ea,false);
     }
-    /** Edit mode: tick box on the right, drag to swap places, also between both decks. */
+    /** Edit mode: tick box on the right, otherwise drag and drop to any place in either group. */
     private boolean editTouch(MotionEvent e) {
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN) {
             if(count()==0)return false;
             int i=dialAt(Math.min(count()-1,Math.max(0,(int)(e.getY()/(getHeight()/(float)count())))));
-            if(e.getX()>getWidth()-dp(56)) {
+            selected=-1;
+            dropRow=-1;
+            if(i>=0 && e.getX()>getWidth()-dp(56)) {
                 android.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit()
                         .putBoolean("lumo_show_dial_"+i,!enabled(activity,i)).apply();
-                selected=-1;
             }
             else selected=i;
             getParent().requestDisallowInterceptTouchEvent(true);
         }
         else if(action==MotionEvent.ACTION_MOVE && selected>=0) {
+            dropRow=-1;
             for(int id:new int[]{R.id.lumo_top_deck,R.id.lumo_dial_deck}) {
-                View deck=activity.findViewById(id);
+                LumoDialDeck deck=(LumoDialDeck)activity.findViewById(id);
                 int[] pos=new int[2];
                 deck.getLocationOnScreen(pos);
                 float dy=e.getRawY()-pos[1];
-                if(dy<0||dy>=deck.getHeight())continue;
-                boolean isTop=id==R.id.lumo_top_deck;
-                int slots=isTop?2:4, to=(isTop?0:2)+(int)(dy/(deck.getHeight()/(float)slots));
-                int[] o=order(activity);
-                for(int from=0;from<6;from++)
-                    if(o[from]==selected) { int t=o[to];o[to]=o[from];o[from]=t;break; }
-                StringBuilder s=new StringBuilder();
-                for(int v:o)s.append(v);
-                android.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                        .putString("lumo_dial_order",s.toString()).apply();
+                if(dy<0||dy>=deck.getHeight()||deck.count()==0)continue;
+                dropTop=deck.top();
+                dropRow=(int)(dy/(deck.getHeight()/(float)deck.count()));
             }
         }
-        else if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL) selected=-1;
+        else if(action==MotionEvent.ACTION_UP && selected>=0 && dropRow>=0) {
+            move(selected,dropTop,dropRow);
+            selected=-1;
+            dropRow=-1;
+            activity.getMainUI().layoutUI();
+        }
+        else if(action!=MotionEvent.ACTION_MOVE) {
+            selected=-1;
+            dropRow=-1;
+        }
         activity.findViewById(R.id.lumo_top_deck).invalidate();
         activity.findViewById(R.id.lumo_dial_deck).invalidate();
         return true;
+    }
+    private void move(int dial,boolean toTop,int row) {
+        int[] o=order(activity);
+        int split=split(activity);
+        java.util.ArrayList<Integer> a=new java.util.ArrayList<>(), b=new java.util.ArrayList<>();
+        for(int k=0;k<6;k++) (k<split?a:b).add(o[k]);
+        a.remove(Integer.valueOf(dial));
+        b.remove(Integer.valueOf(dial));
+        java.util.ArrayList<Integer> target=toTop?a:b;
+        target.add(Math.min(row,target.size()),dial);
+        StringBuilder s=new StringBuilder();
+        for(int v:a)s.append(v);
+        for(int v:b)s.append(v);
+        android.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                .putString("lumo_dial_order",s.toString()).putInt("lumo_dial_top",a.size()).apply();
     }
 
     private boolean startManualExposure(Preview p,CameraController c,int step,int id) {
