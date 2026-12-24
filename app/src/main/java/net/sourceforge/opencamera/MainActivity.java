@@ -2444,17 +2444,15 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         MainUI.performHapticFeedback(view,0);
     }
     public void clickedLumoDisplay(View view) {
-        String[] names={"ISO","Shutter speed","Aperture","EV","Focus","White balance"};
-        boolean[] checked=new boolean[names.length];
-        SharedPreferences prefs=PreferenceManager.getDefaultSharedPreferences(this);
-        for(int i=0;i<checked.length;i++)checked[i]=prefs.getBoolean("lumo_show_dial_"+i,true);
-        new android.app.AlertDialog.Builder(this).setTitle("LUMO · Display")
-          .setMultiChoiceItems(names,checked,(d,i,on)->checked[i]=on)
-          .setPositiveButton(android.R.string.ok,(d,w)->{
-              SharedPreferences.Editor e=prefs.edit();
-              for(int i=0;i<checked.length;i++)e.putBoolean("lumo_show_dial_"+i,checked[i]);
-              e.apply();mainUI.layoutUI();
-          }).setNegativeButton(android.R.string.cancel,null).show();
+        net.sourceforge.opencamera.ui.LumoDialDeck.editing=!net.sourceforge.opencamera.ui.LumoDialDeck.editing;
+        boolean on=net.sourceforge.opencamera.ui.LumoDialDeck.editing;
+        ((android.widget.TextView)view).setText(on?"\u2713":"\u2261");
+        for(int id:new int[]{R.id.lumo_top_deck,R.id.lumo_dial_deck}) {
+            View deck=findViewById(id);
+            deck.animate().cancel();
+            deck.setAlpha(on?1f:0.45f);
+        }
+        mainUI.layoutUI();
     }
 
     public void clickedLumoFlash(View view) {
