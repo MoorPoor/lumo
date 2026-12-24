@@ -945,4 +945,7 @@
     <string name="preference_audio_control_none">Keine</string>
     <string name="preference_audio_control_noise">Lautes Geräusch</string>
 
+    <string name="lumo_cat_settings">Einstellungen</string>
+    <string name="lumo_cat_quick">Schnelloptionen</string>
+    <string name="lumo_info">Ein Fork von Open Camera von Mark Harman (GPL v3)\ngithub.com/MoorPoor/lumo</string>
 </resources>

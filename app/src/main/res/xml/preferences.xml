@@ -64,24 +64,76 @@
 
     <!-- </PreferenceCategory> -->
 
-    <PreferenceCategory android:title="LUMO · Manual controls">
-        <CheckBoxPreference android:key="lumo_show_dial_0" android:title="ISO" android:defaultValue="true"/>
-        <CheckBoxPreference android:key="lumo_show_dial_1" android:title="Shutter speed" android:defaultValue="true"/>
-        <CheckBoxPreference android:key="lumo_show_dial_2" android:title="Aperture" android:defaultValue="true"/>
-        <CheckBoxPreference android:key="lumo_show_dial_3" android:title="EV" android:defaultValue="true"/>
-        <CheckBoxPreference android:key="lumo_show_dial_4" android:title="Focus" android:defaultValue="true"/>
-        <CheckBoxPreference android:key="lumo_show_dial_5" android:title="White balance" android:defaultValue="true"/>
-    </PreferenceCategory>
-    <PreferenceCategory android:title="LUMO">
-        <Preference android:key="lumo_update_check" android:title="@string/lumo_update_check"
-            android:summary="@string/lumo_update_check_summary" android:persistent="false"/>
-        <CheckBoxPreference android:key="lumo_update_auto" android:title="@string/lumo_update_auto"
-            android:defaultValue="true"/>
+
+    <PreferenceCategory android:title="@string/lumo_cat_settings">
+        <PreferenceScreen
+            android:key="preference_screen_photo_settings"
+            android:title="@string/preference_screen_photo_settings"
+            android:icon="@drawable/take_photo_pref"
+            android:persistent="false"
+            android:fragment="net.sourceforge.opencamera.PreferenceSubPhoto"
+            />
+        <PreferenceScreen
+            android:key="preference_screen_video_settings"
+            android:title="@string/preference_screen_video_settings"
+            android:icon="@drawable/take_video_pref"
+            android:persistent="false"
+            android:fragment="net.sourceforge.opencamera.PreferenceSubVideo"
+            />
+        <PreferenceScreen
+            android:key="preference_screen_camera_controls_more"
+            android:title="@string/preference_screen_camera_controls_more"
+            android:icon="@drawable/ic_more_horiz_white_48dp"
+            android:persistent="false"
+            android:fragment="net.sourceforge.opencamera.PreferenceSubCameraControlsMore"
+            />
+        <PreferenceScreen
+            android:key="preference_screen_gui"
+            android:title="@string/preference_screen_gui"
+            android:icon="@drawable/ic_more_horiz_white_48dp"
+            android:persistent="false"
+            android:fragment="net.sourceforge.opencamera.PreferenceSubGUI"
+            />
+        <PreferenceScreen
+            android:key="preference_screen_processing_settings"
+            android:title="@string/preference_screen_processing_settings"
+            android:icon="@drawable/ic_more_horiz_white_48dp"
+            android:persistent="false"
+            android:fragment="net.sourceforge.opencamera.PreferenceSubProcessing"
+            />
+        <PreferenceScreen
+            android:key="preference_screen_location_settings"
+            android:title="@string/preference_screen_location_settings"
+            android:icon="@drawable/ic_gps_fixed_white_48dp"
+            android:persistent="false"
+            android:fragment="net.sourceforge.opencamera.PreferenceSubLocation"
+            />
+        <PreferenceScreen
+            android:key="preference_preview"
+            android:title="@string/preference_preview"
+            android:icon="@drawable/ic_more_horiz_white_48dp"
+            android:persistent="false"
+            android:fragment="net.sourceforge.opencamera.PreferenceSubPreview"
+            />
+        <PreferenceScreen
+            android:key="preference_screen_licences"
+            android:title="@string/preference_screen_licences"
+            android:icon="@drawable/ic_info_outline_white_48dp"
+            android:persistent="false"
+            android:fragment="net.sourceforge.opencamera.PreferenceSubLicences"
+            />
+        <PreferenceScreen
+            android:key="preference_screen_settings_manager"
+            android:title="@string/preference_screen_settings_manager"
+            android:icon="@drawable/settings"
+            android:persistent="false"
+            android:fragment="net.sourceforge.opencamera.PreferenceSubSettingsManager"
+            />
     </PreferenceCategory>
 
     <PreferenceCategory
         android:key="preference_category_camera_controls"
-        android:title="@string/preference_category_camera_controls">
+        android:title="@string/lumo_cat_quick">
 
         <!--  if we move this to another PreferenceGroup, we should update code for the findPreference() call -->
         <SwitchPreference
@@ -119,69 +171,11 @@
             android:defaultValue="0"
             />
 
-        <PreferenceScreen
-            android:key="preference_screen_camera_controls_more"
-            android:title="@string/preference_screen_camera_controls_more"
-            android:icon="@drawable/ic_more_horiz_white_48dp"
-            android:persistent="false"
-            android:fragment="net.sourceforge.opencamera.PreferenceSubCameraControlsMore"
-            />
 
-        <PreferenceScreen
-            android:key="preference_preview"
-            android:title="@string/preference_preview"
-            android:icon="@drawable/ic_more_horiz_white_48dp"
-            android:persistent="false"
-            android:fragment="net.sourceforge.opencamera.PreferenceSubPreview"
-            />
 
-        <PreferenceScreen
-            android:key="preference_screen_gui"
-            android:title="@string/preference_screen_gui"
-            android:icon="@drawable/ic_more_horiz_white_48dp"
-            android:persistent="false"
-            android:fragment="net.sourceforge.opencamera.PreferenceSubGUI"
-            />
 
     </PreferenceCategory>
 
-    <PreferenceCategory
-        android:key="preference_category_camera_quality"
-        android:title="@string/preference_category_camera_quality">
-
-        <PreferenceScreen
-            android:key="preference_screen_photo_settings"
-            android:title="@string/preference_screen_photo_settings"
-            android:icon="@drawable/take_photo_pref"
-            android:persistent="false"
-            android:fragment="net.sourceforge.opencamera.PreferenceSubPhoto"
-            />
-    
-        <PreferenceScreen
-            android:key="preference_screen_video_settings"
-            android:title="@string/preference_screen_video_settings"
-            android:icon="@drawable/take_video_pref"
-            android:persistent="false"
-            android:fragment="net.sourceforge.opencamera.PreferenceSubVideo"
-            />
-
-        <PreferenceScreen
-            android:key="preference_screen_location_settings"
-            android:title="@string/preference_screen_location_settings"
-            android:icon="@drawable/ic_gps_fixed_white_48dp"
-            android:persistent="false"
-            android:fragment="net.sourceforge.opencamera.PreferenceSubLocation"
-            />
-
-        <PreferenceScreen
-            android:key="preference_screen_processing_settings"
-            android:title="@string/preference_screen_processing_settings"
-            android:icon="@drawable/ic_more_horiz_white_48dp"
-            android:persistent="false"
-            android:fragment="net.sourceforge.opencamera.PreferenceSubProcessing"
-            />
-
-    </PreferenceCategory>
 
     <PreferenceCategory
         android:key="preference_category_online"
@@ -216,22 +210,26 @@
             android:icon="@drawable/ic_info_outline_white_48dp"
             />
 
-        <PreferenceScreen
-            android:key="preference_screen_licences"
-            android:title="@string/preference_screen_licences"
-            android:icon="@drawable/ic_info_outline_white_48dp"
-            android:persistent="false"
-            android:fragment="net.sourceforge.opencamera.PreferenceSubLicences"
-            />
 
-        <PreferenceScreen
-            android:key="preference_screen_settings_manager"
-            android:title="@string/preference_screen_settings_manager"
-            android:icon="@drawable/settings"
-            android:persistent="false"
-            android:fragment="net.sourceforge.opencamera.PreferenceSubSettingsManager"
-            />
 
         </PreferenceCategory>
         
+    <PreferenceCategory android:title="LUMO · Manual controls">
+        <CheckBoxPreference android:key="lumo_show_dial_0" android:title="ISO" android:defaultValue="true"/>
+        <CheckBoxPreference android:key="lumo_show_dial_1" android:title="Shutter speed" android:defaultValue="true"/>
+        <CheckBoxPreference android:key="lumo_show_dial_2" android:title="Aperture" android:defaultValue="true"/>
+        <CheckBoxPreference android:key="lumo_show_dial_3" android:title="EV" android:defaultValue="true"/>
+        <CheckBoxPreference android:key="lumo_show_dial_4" android:title="Focus" android:defaultValue="true"/>
+        <CheckBoxPreference android:key="lumo_show_dial_5" android:title="White balance" android:defaultValue="true"/>
+    </PreferenceCategory>
+    <PreferenceCategory android:title="LUMO">
+        <Preference android:key="lumo_update_check" android:title="@string/lumo_update_check"
+            android:summary="@string/lumo_update_check_summary" android:persistent="false"/>
+        <CheckBoxPreference android:key="lumo_update_auto" android:title="@string/lumo_update_auto"
+            android:defaultValue="true"/>
+    </PreferenceCategory>
+    <PreferenceCategory android:title="Info">
+        <Preference android:key="lumo_info" android:title="LUMO" android:summary="@string/lumo_info"
+            android:persistent="false" android:selectable="false"/>
+    </PreferenceCategory>
 </PreferenceScreen>
