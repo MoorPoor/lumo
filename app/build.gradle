@@ -29,6 +29,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix ".lab" // installable next to the released LUMO
+        }
         release {
             if (System.getenv("LUMO_KEYSTORE_PATH")) signingConfig signingConfigs.lumoRelease
             minifyEnabled false

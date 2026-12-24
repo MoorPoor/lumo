@@ -1682,6 +1682,9 @@ public class MyApplicationInterface extends BasicApplicationInterface {
 
     @Override
     public double getExpoBracketingStopsPref() {
+        if( isHdrLab() )
+            return 0.001; // HDR Lab: practically identical exposures (0 is rejected)
+
         if( MyDebug.LOG )
             Log.d(TAG, "getExpoBracketingStopsPref");
         double n_stops;
@@ -3767,12 +3770,20 @@ public class MyApplicationInterface extends BasicApplicationInterface {
     }
 
     @Override
+    /** Test build: exposure bracketing with DNG enabled acts as "HDR Lab". */
+    private boolean isHdrLab() {
+        return getPhotoMode() == PhotoMode.ExpoBracketing && getRawPref() == RawPref.RAWPREF_JPEG_DNG;
+    }
+
     public boolean onRawBurstPictureTaken(List<RawImage> raw_images, Date current_date) {
         if( MyDebug.LOG )
             Log.d(TAG, "onRawBurstPictureTaken");
         System.gc();
 
         boolean do_in_background = saveInBackground(false);
+
+        if( isHdrLab() )
+            HdrLab.process(main_activity, raw_images, current_date); // reads pixels before images are closed
 
         // currently we don't ever do post processing with RAW burst images, so just save them all
         boolean success = true;
