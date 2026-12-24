@@ -940,6 +940,7 @@ public class MainUI {
                 v.setLayoutParams(p);
             }
             ((android.widget.LinearLayout)quick).setGravity(android.view.Gravity.LEFT);
+            ((android.widget.LinearLayout)quick).setBaselineAligned(false);
         }
         for(int id:new int[]{R.id.lumo_top_deck,R.id.lumo_dial_deck}){
             boolean top=id==R.id.lumo_top_deck;
@@ -947,7 +948,7 @@ public class MainUI {
             RelativeLayout.LayoutParams lp=(RelativeLayout.LayoutParams)deck.getLayoutParams();
             for(int rule=0;rule<22;rule++)lp.removeRule(rule);
             lp.width=Math.max((int)(200*density),screenWidth-(int)(14*density));
-            lp.height=(int)(LumoDialDeck.visibleCount(main_activity,top)*44*density);
+            lp.height=(int)(LumoDialDeck.visibleCount(main_activity,top)*(LumoDialDeck.editing?36:44)*density);
             lp.addRule(top?RelativeLayout.ALIGN_PARENT_TOP:portrait?RelativeLayout.ABOVE:RelativeLayout.ALIGN_PARENT_BOTTOM,
                 !top&&portrait?R.id.take_photo:RelativeLayout.TRUE);
             lp.addRule(top&&portrait?RelativeLayout.ALIGN_PARENT_LEFT:RelativeLayout.CENTER_HORIZONTAL);
