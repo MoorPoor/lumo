@@ -933,7 +933,7 @@ public class MainUI {
             qp.height=unit;
             qp.setMargins(margin,topMargin,0,0);
             quick.setLayoutParams(qp);
-            for(int id:new int[]{R.id.lumo_display,R.id.lumo_flash,R.id.lumo_hdr,R.id.lumo_timer}){
+            for(int id:new int[]{R.id.lumo_display,R.id.lumo_flash,R.id.lumo_hdr,R.id.lumo_timer,R.id.lumo_info_button}){
                 View v=main_activity.findViewById(id);
                 android.widget.LinearLayout.LayoutParams p=new android.widget.LinearLayout.LayoutParams(unit,unit);
                 p.setMargins(0,0,(int)(6*density),0);

@@ -32,6 +32,7 @@ public class LumoDialDeck extends View {
     private final boolean[] adjustable = new boolean[6];
     private final float[] dialPosition = new float[6];
     private int selected = -1;
+    private final java.util.ArrayList<float[]> warnings = new java.util.ArrayList<>();
     private static final float IDLE = 0.45f;
     private float downX, downY, lastX, lastY, travel;
     private boolean dragged;
@@ -281,6 +282,7 @@ public class LumoDialDeck extends View {
                     }
                     continue;
                 }
+                if(warning(i)) { warnings.add(new float[]{x,y,w,h}); }
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(selected==i?0xf5302c26:0xeb151a1e);
                 c.drawRoundRect(x+dp(2),y+dp(1),x+w-dp(2),y+h-dp(1),dp(6),dp(6),paint);
@@ -327,6 +329,17 @@ public class LumoDialDeck extends View {
             }
         }
         if(getWindowVisibility()==VISIBLE && isShown())postInvalidateDelayed(250);
+        if(!warnings.isEmpty()) {
+            if((System.currentTimeMillis()/500)%2==0) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(3));
+                paint.setColor(0xfff44336);
+                for(float[] r:warnings) c.drawRoundRect(r[0]+dp(3),r[1]+dp(2),r[0]+r[2]-dp(3),r[1]+r[3]-dp(2),dp(6),dp(6),paint);
+                paint.setStyle(Paint.Style.FILL);
+            }
+            warnings.clear();
+            postInvalidateDelayed(500);
+        }
     }
 
     private void drawEditRow(Canvas c,int i,float x,float y,float w,float h) {
@@ -392,6 +405,15 @@ public class LumoDialDeck extends View {
         for(int v:b)s.append(v);
         android.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit()
                 .putString("lumo_dial_order",s.toString()).putInt("lumo_dial_top",a.size()).apply();
+    }
+
+    /** ISO (dial 0): noisy from 3200. TIME (dial 1): risk of shake from 1/15 s. */
+    private boolean warning(int dial) {
+        net.sourceforge.opencamera.cameracontroller.CameraController c=activity.getPreview().getCameraController();
+        if(c==null)return false;
+        if(dial==0)return c.captureResultHasIso()&&c.captureResultIso()>=3200;
+        if(dial==1)return c.captureResultHasExposureTime()&&c.captureResultExposureTime()>=66000000L;
+        return false;
     }
 
     private boolean startManualExposure(Preview p,CameraController c,int step,int id) {
