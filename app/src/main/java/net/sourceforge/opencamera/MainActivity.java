@@ -2424,7 +2424,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             View v=findViewById(id);
             if(v!=null)v.invalidate();
         }
-        for(int id:new int[]{R.id.lumo_display,R.id.lumo_flash,R.id.lumo_hdr,R.id.lumo_timer,R.id.settings,R.id.switch_camera,R.id.switch_multi_camera,R.id.switch_video,R.id.gallery}){
+        for(int id:new int[]{R.id.lumo_display,R.id.lumo_flash,R.id.lumo_hdr,R.id.lumo_timer,R.id.lumo_info_button,R.id.settings,R.id.switch_camera,R.id.switch_multi_camera,R.id.switch_video,R.id.gallery}){
             View v=findViewById(id);
             if(v!=null)v.setRotation(getLumoLabelRotation());
         }
@@ -2453,6 +2453,25 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             deck.setAlpha(on?1f:0.45f);
         }
         mainUI.layoutUI();
+    }
+
+    public void clickedLumoInfo(View view) {
+        android.content.Intent b=registerReceiver(null,new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        StringBuilder t=new StringBuilder();
+        if(b!=null) {
+            t.append("Akku: ").append(100*b.getIntExtra("level",0)/Math.max(1,b.getIntExtra("scale",100))).append(" %\n");
+            t.append("Akkutemperatur: ").append(b.getIntExtra("temperature",0)/10).append(" \u00b0C\n");
+        }
+        long mb=getStorageUtils().freeMemory();
+        if(mb>=0) t.append("Freier Speicher: ").append(String.format(java.util.Locale.getDefault(),"%.1f GB",mb/1024.0)).append("\n");
+        net.sourceforge.opencamera.cameracontroller.CameraController c=preview.getCameraController();
+        if(c!=null) {
+            net.sourceforge.opencamera.cameracontroller.CameraController.Size size=c.getPictureSize();
+            if(size!=null) t.append("Aufl\u00f6sung: ").append(size.width).append(" \u00d7 ").append(size.height).append("\n");
+            if(c.captureResultHasIso()) t.append("ISO: ").append(c.captureResultIso()).append("\n");
+            if(c.captureResultHasExposureTime()) t.append("Belichtung: ").append(preview.getExposureTimeString(c.captureResultExposureTime(), false)).append("\n");
+        }
+        new android.app.AlertDialog.Builder(this).setTitle("Info").setMessage(t.toString()).setPositiveButton(android.R.string.ok,null).show();
     }
 
     public void clickedLumoFlash(View view) {
